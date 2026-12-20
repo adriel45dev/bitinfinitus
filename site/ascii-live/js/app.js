@@ -342,6 +342,7 @@ for t, frame in video.frames():
     $("trackOpts").hidden = !on;
     $("audioHint").hidden = on;
     $("pickAudio").textContent = on ? "♪ Trocar áudio…" : "♪ Adicionar áudio…";
+    $("sampleAudio").hidden = on;
     document.querySelectorAll("[data-fit]").forEach((b) => b.setAttribute("aria-checked", b.dataset.fit === S.audioFit));
     if (!on) return;
     $("trackDur").textContent = hasTrack() ? fmt(track.duration) : "lendo…";
@@ -608,6 +609,26 @@ for t, frame in video.frames():
     if (!fitLoop()) video.currentTime = 0;
     syncTrackUI();
   });
+
+  // trilha de exemplo (gerada por tools/make_track.py, sem música de terceiros)
+  const SAMPLE_TRACK_URL = "media/trilha-exemplo.mp3";
+  $("sampleAudio").onclick = async () => {
+    if (exporting) return;
+    ensureAudio().ac.resume().catch(() => {});    // dentro do clique: libera o áudio
+    $("sampleAudio").disabled = true;
+    try {
+      const res = await fetch(SAMPLE_TRACK_URL);
+      if (!res.ok) throw new Error(res.status);
+      const blob = await res.blob();
+      await loadTrack(new File([blob], "trilha-exemplo.mp3", { type: "audio/mpeg" }));
+    } catch {
+      alert(location.protocol === "file:"
+        ? "A trilha de exemplo só carrega com o site rodando num servidor (online, ou com \"python -m http.server\" na pasta site). Você ainda pode escolher um áudio seu."
+        : "Não consegui baixar a trilha de exemplo. Verifique a conexão e tente de novo.");
+    } finally {
+      $("sampleAudio").disabled = false;
+    }
+  };
 
   $("pickAudio").onclick = () => { if (!exporting) $("audioFile").click(); };
   $("audioFile").onchange = (e) => { loadTrack(e.target.files[0]); e.target.value = ""; };

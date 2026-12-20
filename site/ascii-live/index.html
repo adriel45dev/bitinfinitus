@@ -119,7 +119,10 @@
 
   <details open>
     <summary>Trilha sonora</summary>
-    <button class="wide" id="pickAudio">♪ Adicionar áudio…</button>
+    <div class="stack">
+      <button class="wide" id="pickAudio">♪ Adicionar áudio…</button>
+      <button class="wide" id="sampleAudio">▶ Usar trilha de exemplo</button>
+    </div>
     <input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" hidden>
     <div class="track" id="trackInfo" hidden>
       <span class="track-name" id="trackName"></span>
@@ -138,7 +141,7 @@
       </div>
       <div id="g-audio"></div>
     </div>
-    <p class="hint" id="audioHint">Música ou narração (MP3, WAV, M4A…) para tocar junto com o vídeo. Também dá para arrastar o arquivo para a página.</p>
+    <p class="hint" id="audioHint">Música ou narração (MP3, WAV, M4A…) para tocar junto com o vídeo. Também dá para arrastar o arquivo para a página. A trilha de exemplo tem 33 s, com a bateria entrando em 0:07,5.</p>
   </details>
 
   <details open>
