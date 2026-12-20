@@ -1,76 +1,70 @@
+<p align="center">
+  <img src="site/assets/og/bitinfinitus.png" alt="bitinfinitus: ferramentas open source que rodam no navegador" width="720">
+</p>
+
 # bitinfinitus
 
-Um repositório de ferramentas **open source** que rodam direto no navegador: gratuitas, sem cadastro e sem enviar seus arquivos para servidor nenhum.
+**bitinfinitus** é uma coleção de ferramentas **open source** que rodam direto no navegador.
+
+A ideia é simples: ferramentas úteis e bonitas, que qualquer pessoa abre e usa na hora, sem instalar nada, sem criar conta e sem enviar seus arquivos para servidor nenhum. Todo o processamento acontece no seu computador, e o código de cada ferramenta está aqui, aberto para estudar, adaptar e melhorar.
+
+🌐 **Acesse:** [bitinfinitus.vercel.app](https://bitinfinitus.vercel.app)
+
+## Princípios
+
+- **Roda no navegador.** Nada para instalar: abriu a página, já está funcionando.
+- **Privado por padrão.** Seus vídeos, imagens e textos não saem da sua máquina.
+- **Gratuito e sem cadastro.** Sem login, sem limite de uso, sem marca d'água.
+- **Código aberto.** Tudo sob licença MIT, escrito para ser lido e reaproveitado.
+- **Leve.** HTML, CSS e JavaScript puros, sem frameworks nem etapa de compilação.
 
 ## Ferramentas
 
-| Ferramenta | O que faz |
-|---|---|
-| [**ASCII Live**](site/ascii-live/) | Transforma vídeos em arte ASCII colorida, com ajuste ao vivo e exportação em MP4. Tem dois formatos: **Só ASCII** (proporção original) e **Vídeo + código 9:16** (1080×1920 para Reels/TikTok/Shorts, com o código sendo digitado embaixo). |
+### [ASCII Live](https://bitinfinitus.vercel.app/ascii-live/)
 
-Ferramentas de apoio:
+Transforma qualquer vídeo em arte ASCII colorida, ao vivo. Você envia o vídeo, ajusta o visual em tempo real e exporta o resultado em MP4, com o áudio original.
 
-| Arquivo | O que é |
-|---|---|
-| [`ascii_video.py`](ascii_video.py) | Versão de linha de comando do ASCII Live (Python + ffmpeg), para vídeos longos ou máxima qualidade. |
-| [`tools/make_sample.py`](tools/make_sample.py) | Gera o vídeo de exemplo do ASCII Live: fogos de artifício sobre uma cidade, 100% procedural, sem imagens de terceiros. |
+- Renderização em **WebGL**, rápida o bastante para ajustar tudo enquanto o vídeo toca.
+- Controle de colunas, conjunto de caracteres, cores, gama, contraste, brilho (*bloom*) e linhas de varredura.
+- Presets prontos e botão para voltar ao padrão.
+- Dois formatos de exportação:
+  - **Só ASCII:** o vídeo na proporção original.
+  - **Vídeo + código 9:16:** 1080×1920 para Reels, TikTok e Shorts, com o vídeo em cima e o código do algoritmo sendo digitado embaixo, sincronizado com o vídeo.
 
-## Estrutura
+Para vídeos longos ou máxima qualidade, há também uma versão de linha de comando em Python: [`ascii_video.py`](ascii_video.py).
+
+### Próximas ferramentas
+
+O bitinfinitus está só começando. Novas ferramentas vão entrar seguindo os mesmos princípios: úteis, rodando no navegador e com o código aberto. Sugestões são bem-vindas nas [issues](https://github.com/adriel45dev/bitinfinitus/issues).
+
+## Estrutura do repositório
 
 ```
-site/                       publicado como raiz do site
-├── index.html              home do bitinfinitus (lista de ferramentas + apoio)
-├── obrigado.html           página de retorno depois da doação
-├── assets/                 identidade visual, card de doação e prévias
-│   ├── site.css  donate.css  donate.js  favicon.svg
-│   └── ascii-live-preview.mp4 / .jpg
-└── ascii-live/             a ferramenta ASCII Live
-    ├── index.html
-    ├── css/style.css
-    ├── js/ascii.js  editor.js  app.js
-    └── media/exemplo.mp4
-api/
-├── donate.js               função serverless: cria o Pix na LivePix
-└── seo.js                  gera /sitemap.xml e /robots.txt (rewrites no vercel.json)
+site/               o site publicado
+├── index.html      página inicial do bitinfinitus
+├── assets/         identidade visual, ícones e imagens de compartilhamento
+└── ascii-live/     a ferramenta ASCII Live (HTML, CSS e JS)
+api/                funções serverless do site
+tools/              scripts de apoio (vídeo de exemplo, imagens Open Graph)
+ascii_video.py      versão de linha de comando do ASCII Live
 ```
 
-## SEO
-
-`/sitemap.xml` e `/robots.txt` são gerados pela função [`api/seo.js`](api/seo.js) com o domínio da própria requisição, então funcionam em qualquer endereço (`*.vercel.app` ou domínio próprio). Para fixar o domínio canônico, defina `SITE_URL` na Vercel. **Ao criar uma nova ferramenta, acrescente a página na lista `PAGES` desse arquivo.**
-
-### Imagens de compartilhamento (Open Graph)
-
-Cada página tem uma imagem 1200×630 em `site/assets/og/` (`bitinfinitus.png` para a home, `ascii-live.png` para o ASCII Live). As redes sociais exigem endereços absolutos, então o HTML usa o marcador `{{SITE_URL}}`, trocado pelo domínio real no build da Vercel por [`tools/inject-site-url.mjs`](tools/inject-site-url.mjs) (usa `SITE_URL` ou, na falta dele, o domínio de produção da Vercel).
-
-Para alterar as imagens, edite os modelos em [`tools/og/`](tools/og/) e rode `node tools/og/render.mjs` (precisa de Chrome ou Edge).
-
-## Doações (“Um café para o programador”)
-
-O card de doação (R$ 2, 5, 10 ou outro valor, de R$ 1 a R$ 1.000) chama `POST /api/donate`. Essa função roda **no servidor da Vercel**, obtém um token OAuth2 da [LivePix](https://docs.livepix.gg/api) (`client_credentials`, escopo `payments:write`), cria o pagamento e devolve o link do checkout Pix. Depois de pagar, a LivePix leva o visitante para `/obrigado.html`.
-
-**As credenciais nunca ficam no código.** Configure em *Vercel → Project → Settings → Environment Variables*:
-
-| Variável | Valor |
-|---|---|
-| `LIVEPIX_CLIENT_ID` | ID do cliente do seu app LivePix |
-| `LIVEPIX_CLIENT_SECRET` | segredo do cliente |
-| `SITE_URL` *(opcional)* | endereço público, ex.: `https://bitinfinitus.vercel.app` (por padrão usa o domínio da requisição) |
-
-Depois de salvar as variáveis, faça um novo deploy (*Deployments → Redeploy*).
+Cada ferramenta vive na própria pasta dentro de `site/` e é independente das outras.
 
 ## Rodar localmente
 
 ```
 cd site
 python -m http.server 8000
-# abra http://localhost:8000
 ```
 
-O servidor do Python não executa a função `/api/donate`; para testar doações localmente use `vercel dev` (com as variáveis em um `.env.local`, que o `.gitignore` já ignora).
+Depois abra http://localhost:8000.
 
-## Publicar (Vercel)
+## Contribuir
 
-Importe o repositório em https://vercel.com/new e clique em *Deploy*. O [`vercel.json`](vercel.json) publica a pasta `site/` sem etapa de build, e a pasta `api/` vira a função serverless. Cada `git push` na `main` publica de novo.
+Correções, melhorias e ideias de novas ferramentas são bem-vindas. Abra uma issue para conversar ou envie um pull request.
+
+Ao adicionar uma ferramenta nova, crie a pasta dela em `site/`, inclua um card na página inicial e acrescente o endereço na lista `PAGES` de [`api/seo.js`](api/seo.js), para que ela entre no sitemap.
 
 ## Licença
 
