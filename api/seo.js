@@ -5,13 +5,18 @@
    site trocar de endereço (ex.: de *.vercel.app para um domínio próprio).
    Para fixar o domínio canônico, defina SITE_URL nas variáveis da Vercel.
 
-   Ao criar uma nova ferramenta, acrescente a página em PAGES.
+   Ao criar uma nova ferramenta, acrescente a página em PAGES. Cada página
+   existe em português (raiz), inglês (/en/) e espanhol (/es/); o sitemap lista
+   as três, ligadas entre si por hreflang.
    ========================================================================== */
 
 const PAGES = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
   { path: "/ascii-live/", changefreq: "monthly", priority: "0.9" },
 ];
+
+// idioma -> prefixo do endereço (o português fica na raiz)
+const LANGS = [["pt-BR", ""], ["en", "/en"], ["es", "/es"]];
 
 function siteUrl(req) {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/+$/, "");
@@ -23,14 +28,23 @@ function siteUrl(req) {
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function sitemap(base) {
-  const urls = PAGES.map((p) => [
-    "  <url>",
-    `    <loc>${esc(base + p.path)}</loc>`,
-    `    <changefreq>${p.changefreq}</changefreq>`,
-    `    <priority>${p.priority}</priority>`,
-    "  </url>",
-  ].join("\n")).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  const urls = [];
+  for (const p of PAGES) {
+    const alternates = LANGS.map(([hreflang, prefix]) =>
+      `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${esc(base + prefix + p.path)}"/>`)
+      .concat(`    <xhtml:link rel="alternate" hreflang="x-default" href="${esc(base + p.path)}"/>`);
+    for (const [, prefix] of LANGS) {
+      urls.push([
+        "  <url>",
+        `    <loc>${esc(base + prefix + p.path)}</loc>`,
+        ...alternates,
+        `    <changefreq>${p.changefreq}</changefreq>`,
+        `    <priority>${p.priority}</priority>`,
+        "  </url>",
+      ].join("\n"));
+    }
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`;
 }
 
 function robots(base) {

@@ -20,6 +20,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{{SITE_URL}}/assets/og/bitinfinitus.png">
 <link rel="canonical" href="{{SITE_URL}}/">
+<link rel="alternate" hreflang="pt-BR" href="{{SITE_URL}}/">
+<link rel="alternate" hreflang="en" href="{{SITE_URL}}/en/">
+<link rel="alternate" hreflang="es" href="{{SITE_URL}}/es/">
+<link rel="alternate" hreflang="x-default" href="{{SITE_URL}}/">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="assets/icons/favicon-96.png" type="image/png" sizes="96x96">
 <link rel="icon" href="assets/icons/favicon-192.png" type="image/png" sizes="192x192">
@@ -43,6 +47,11 @@
     <a href="#ferramentas">Ferramentas</a>
     <a href="#apoiar">Apoiar</a>
     <a class="gh" href="https://github.com/adriel45dev/bitinfinitus" target="_blank" rel="noopener">GitHub</a>
+    <span class="lang-switch-wrap"><nav class="lang-switch" aria-label="Idioma">
+      <a href="/" hreflang="pt-BR" lang="pt-BR" aria-current="true">PT</a>
+      <a href="/en/" hreflang="en" lang="en">EN</a>
+      <a href="/es/" hreflang="es" lang="es">ES</a>
+    </nav></span>
   </nav>
 </header>
 
@@ -122,6 +131,7 @@
   </div>
 </footer>
 
+<script src="assets/i18n.js"></script>
 <script src="assets/donate.js"></script>
 <script>
   // fundo do topo: bits aleatórios que mudam devagar (decorativo)
@@ -152,9 +162,10 @@
       video.muted = !on;
       if (on) { video.currentTime = 0; video.play().catch(() => {}); }
       btn.setAttribute("aria-pressed", String(on));
-      btn.setAttribute("aria-label", on ? "Desativar o som da prévia" : "Ativar o som da prévia");
+      const t = window.t || ((s) => s);
+      btn.setAttribute("aria-label", on ? t("Desativar o som da prévia") : t("Ativar o som da prévia"));
       btn.querySelector(".sound-icon").textContent = on ? "🔊" : "🔇";
-      btn.querySelector(".sound-label").textContent = on ? "Convergence · adriel.45" : "ouvir";
+      btn.querySelector(".sound-label").textContent = on ? "Convergence · adriel.45" : t("ouvir");
     });
   })();
 </script>

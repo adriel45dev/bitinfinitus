@@ -103,3 +103,12 @@ body.thanks { min-height: 100vh; display: grid; place-items: center; padding: 24
   html { scroll-behavior: auto; }
   .tool, .tool:hover { transition: none; transform: none; }
 }
+
+/* ---------------- seletor de idioma ---------------- */
+.nav nav { align-items: center; }
+.lang-switch-wrap { display: flex; align-items: center; }
+.nav nav.lang-switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 99px;
+  font: 500 11.5px/1 var(--mono); }
+.nav nav.lang-switch a { display: inline-block; padding: 5px 8px; border-radius: 99px; color: var(--muted); text-decoration: none; }
+.nav nav.lang-switch a:hover { color: var(--text); }
+.nav nav.lang-switch a[aria-current=true] { background: var(--line); color: var(--text); }

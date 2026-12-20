@@ -23,3 +23,7 @@ Thumbs.db
 .env
 .env.*
 .vercel/
+
+# páginas traduzidas: geradas no build (node tools/build-i18n.mjs)
+site/en/
+site/es/

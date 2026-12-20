@@ -66,13 +66,23 @@ cd site
 python -m http.server 8000
 ```
 
-Depois abra http://localhost:8000.
+Depois abra http://localhost:8000. Para ver também as versões em inglês e espanhol, gere-as antes com `node tools/build-i18n.mjs`.
+
+## Idiomas
+
+O site está em **português** (raiz), **inglês** (`/en/`) e **espanhol** (`/es/`).
+
+- As páginas em português, em `site/`, são a fonte. As versões traduzidas são geradas no build da Vercel por [`tools/build-i18n.mjs`](tools/build-i18n.mjs) e não ficam no repositório.
+- Todas as traduções estão num único dicionário, [`site/assets/i18n.js`](site/assets/i18n.js), indexado pelo próprio texto em português. Ele traduz o HTML no build e, no navegador, os textos criados pelo JavaScript (pela função `t()`).
+- Cada página tem um seletor PT · EN · ES, links `hreflang` e entra no sitemap nos três idiomas. Quem chega com o navegador em outro idioma vê uma sugestão discreta, sem redirecionamento automático.
+
+Ao mudar um texto em português, rode `node tools/build-i18n.mjs --check`: ele lista o que ficou sem tradução.
 
 ## Contribuir
 
-Correções, melhorias e ideias de novas ferramentas são bem-vindas. Abra uma issue para conversar ou envie um pull request.
+Correções, melhorias, traduções e ideias de novas ferramentas são bem-vindas. Abra uma issue para conversar ou envie um pull request.
 
-Ao adicionar uma ferramenta nova, crie a pasta dela em `site/`, inclua um card na página inicial e acrescente o endereço na lista `PAGES` de [`api/seo.js`](api/seo.js), para que ela entre no sitemap.
+Ao adicionar uma ferramenta nova, crie a pasta dela em `site/`, inclua um card na página inicial, acrescente o endereço na lista `PAGES` de [`api/seo.js`](api/seo.js) (para que ela entre no sitemap) e em `PAGES` de [`tools/build-i18n.mjs`](tools/build-i18n.mjs) (para que seja traduzida).
 
 ## Licença
 

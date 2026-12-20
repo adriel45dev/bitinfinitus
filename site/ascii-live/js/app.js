@@ -4,6 +4,12 @@
 (function () {
   "use strict";
 
+  // endereço deste script: as mídias (media/) são achadas a partir dele, em qualquer idioma
+  const SCRIPT_URL = document.currentScript ? document.currentScript.src : location.href;
+
+  // tradução (site/assets/i18n.js); sem o dicionário, fica em português
+  const t = window.t || ((s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)));
+
   /* ======================================================================
      CONFIGURAÇÃO
      ====================================================================== */
@@ -15,8 +21,8 @@
     binary:  " 01",
     blocks:  " ░▒▓█",
   };
-  const CHARSET_NAMES = { letters: "Letras (referência)", classic: "Clássico", dense: "Denso (70)",
-    symbols: "Símbolos", binary: "Binário", blocks: "Blocos" };
+  const CHARSET_NAMES = { letters: t("Letras (referência)"), classic: t("Clássico"), dense: t("Denso (70)"),
+    symbols: t("Símbolos"), binary: t("Binário"), blocks: t("Blocos") };
 
   // código padrão exibido no formato social: o próprio algoritmo deste site
   const DEFAULT_CODE = `import numpy as np
@@ -223,7 +229,7 @@ for t, frame in video.frames():
     else video.currentTime = t;
   }
 
-  if (!R.ok) alert("Seu navegador não suporta WebGL, que é necessário para esta página.");
+  if (!R.ok) alert(t("Seu navegador não suporta WebGL, que é necessário para esta página."));
 
   function save() {
     try { localStorage.setItem(STORAGE, JSON.stringify(S)); } catch { /* cota cheia: ignora */ }
@@ -250,14 +256,14 @@ for t, frame in video.frames():
     const row = document.createElement("div");
     row.className = "row";
     row.id = `row-${id}`;
-    row.innerHTML = `<label for="${id}">${label}<output id="${id}-v"></output></label>
+    row.innerHTML = `<label for="${id}">${t(label)}<output id="${id}-v"></output></label>
       <input type="range" id="${id}" min="${min}" max="${max}" step="${step}">`;
     $(group).appendChild(row);
     $(id).addEventListener("input", (e) => set(id === "cols" ? colsKey() : id, parseFloat(e.target.value)));
   }
 
   for (const [k, name] of Object.entries(CHARSET_NAMES)) $("charsetPreset").add(new Option(name, k));
-  $("charsetPreset").add(new Option("Personalizado", "custom"));
+  $("charsetPreset").add(new Option(t("Personalizado"), "custom"));
   $("charsetPreset").addEventListener("change", (e) => {
     const v = e.target.value;
     set("charsetPreset", v);
@@ -286,7 +292,7 @@ for t, frame in video.frames():
 
   for (const name of Object.keys(PRESETS)) {
     const b = document.createElement("button");
-    b.textContent = name;
+    b.textContent = t(name);
     b.onclick = () => applyPreset(name);
     $("presets").appendChild(b);
   }
@@ -322,8 +328,8 @@ for t, frame in video.frames():
     document.querySelectorAll("[data-layout]").forEach((b) => b.setAttribute("aria-checked", b.dataset.layout === S.layout));
     $("row-width").hidden = social;
     $("layoutHint").textContent = social
-      ? "Vertical 1080×1920, para Reels, TikTok e Shorts: o vídeo em cima e o código sendo digitado embaixo."
-      : "Mantém a proporção do vídeo original.";
+      ? t("Vertical 1080×1920, para Reels, TikTok e Shorts: o vídeo em cima e o código sendo digitado embaixo.")
+      : t("Mantém a proporção do vídeo original.");
     $("charsetPreset").value = S.charsetPreset;
     if (document.activeElement !== $("charset")) $("charset").value = S.charset;
     if (document.activeElement !== $("code")) $("code").value = S.code;
@@ -341,25 +347,23 @@ for t, frame in video.frames():
     $("trackInfo").hidden = !on;
     $("trackOpts").hidden = !on;
     $("audioHint").hidden = on;
-    $("pickAudio").textContent = on ? "♪ Trocar áudio…" : "♪ Adicionar áudio…";
+    $("pickAudio").textContent = on ? t("♪ Trocar áudio…") : t("♪ Adicionar áudio…");
     $("sampleAudio").hidden = on;
     document.querySelectorAll("[data-fit]").forEach((b) => b.setAttribute("aria-checked", b.dataset.fit === S.audioFit));
     if (!on) return;
-    $("trackDur").textContent = hasTrack() ? fmt(track.duration) : "lendo…";
+    $("trackDur").textContent = hasTrack() ? fmt(track.duration) : t("lendo…");
     $("trackStart-v").textContent = fmtTenth(trackOffset());
     if (document.activeElement !== $("trackStart")) $("trackStart").value = trackStart;
     const vd = isFinite(video.duration) ? video.duration : 0;
     const td = trackSpan();      // trecho usado: do início escolhido até o fim da trilha
     let h;
     if (S.audioFit === "loop") {
-      h = "O vídeo repete até a trilha acabar";
-      if (td) h += `: o resultado terá ${fmt(td)}`;
-      h += ".";
+      h = td ? t("O vídeo repete até a trilha acabar: o resultado terá {d}.", { d: fmt(td) })
+             : t("O vídeo repete até a trilha acabar.");
     } else {
-      h = "A trilha termina junto com o vídeo, com fade-out no final";
-      if (vd) h += ` (${fmt(vd)})`;
-      h += ".";
-      if (td && vd && td < vd) h += " Como ela é mais curta, repete até o fim.";
+      h = vd ? t("A trilha termina junto com o vídeo, com fade-out no final ({d}).", { d: fmt(vd) })
+             : t("A trilha termina junto com o vídeo, com fade-out no final.");
+      if (td && vd && td < vd) h += " " + t("Como ela é mais curta, repete até o fim.");
     }
     $("fitHint").textContent = h;
   }
@@ -396,7 +400,7 @@ for t, frame in video.frames():
     }
     out.width = geo.W;
     out.height = geo.H;
-    $("info").textContent = `grade ${R.L.cols}×${R.L.rows} · saída ${geo.W}×${geo.H}`;
+    $("info").textContent = t("grade {c}×{r} · saída {w}×{h}", { c: R.L.cols, r: R.L.rows, w: geo.W, h: geo.H });
   }
 
   // no modo loop o código é digitado ao longo da trilha inteira, não a cada volta do vídeo
@@ -543,7 +547,7 @@ for t, frame in video.frames():
   let trackLoadId = 0;      // impede que uma decodificação antiga sobrescreva uma trilha mais nova
   async function loadTrack(file) {
     if (exporting || !file) return;
-    if (!isAudio(file)) { alert("Escolha um arquivo de áudio (MP3, WAV, M4A, OGG…)."); return; }
+    if (!isAudio(file)) { alert(t("Escolha um arquivo de áudio (MP3, WAV, M4A, OGG…).")); return; }
     const { ac } = ensureAudio();
     ac.resume().catch(() => {});
     const id = ++trackLoadId;
@@ -552,7 +556,7 @@ for t, frame in video.frames():
     trackStart = 0;
     $("trackName").textContent = file.name;
     $("trackName").title = file.name;
-    $("trackDur").textContent = "lendo…";
+    $("trackDur").textContent = t("lendo…");
     $("mute").checked = false;                    // quem escolhe uma música quer ouvir
     applyMute();
     applyVolumes();
@@ -562,7 +566,7 @@ for t, frame in video.frames():
       buffer = await ac.decodeAudioData(await file.arrayBuffer());
     } catch {
       if (id !== trackLoadId) return;
-      alert("Não consegui abrir este áudio. Tente um MP3, M4A ou WAV.");
+      alert(t("Não consegui abrir este áudio. Tente um MP3, M4A ou WAV."));
       removeTrack();
       return;
     }
@@ -611,7 +615,7 @@ for t, frame in video.frames():
   });
 
   // trilha de exemplo: "Convergence", de adriel.45 (autor do bitinfinitus)
-  const SAMPLE_TRACK_URL = "media/convergence.mp3";
+  const SAMPLE_TRACK_URL = new URL("../media/convergence.mp3", SCRIPT_URL).href;
   $("sampleAudio").onclick = async () => {
     if (exporting) return;
     ensureAudio().ac.resume().catch(() => {});    // dentro do clique: libera o áudio
@@ -623,8 +627,8 @@ for t, frame in video.frames():
       await loadTrack(new File([blob], "Convergence – adriel.45.mp3", { type: "audio/mpeg" }));
     } catch {
       alert(location.protocol === "file:"
-        ? "A trilha de exemplo só carrega com o site rodando num servidor (online, ou com \"python -m http.server\" na pasta site). Você ainda pode escolher um áudio seu."
-        : "Não consegui baixar a trilha de exemplo. Verifique a conexão e tente de novo.");
+        ? t("A trilha de exemplo só carrega com o site rodando num servidor (online, ou com \"python -m http.server\" na pasta site). Você ainda pode escolher um áudio seu.")
+        : t("Não consegui baixar a trilha de exemplo. Verifique a conexão e tente de novo."));
     } finally {
       $("sampleAudio").disabled = false;
     }
@@ -635,13 +639,13 @@ for t, frame in video.frames():
   $("trackRemove").onclick = removeTrack;
 
   function loadFile(file) {
-    if (!file || !file.type.startsWith("video/")) { alert("Escolha um arquivo de vídeo."); return; }
+    if (!file || !file.type.startsWith("video/")) { alert(t("Escolha um arquivo de vídeo.")); return; }
     loadBlob(file, file.name);
   }
 
   // vídeo de exemplo (gerado por tools/make_sample.py). É baixado como blob para
   // ficar com a mesma origem da página: assim o WebGL e a gravação funcionam.
-  const SAMPLE_URL = "media/exemplo.mp4";
+  const SAMPLE_URL = new URL("../media/exemplo.mp4", SCRIPT_URL).href;
   let loadId = 0;     // impede que um carregamento antigo sobrescreva um mais novo
 
   // auto = true: carregado sozinho ao abrir o site (sem avisos em caso de erro)
@@ -657,8 +661,8 @@ for t, frame in video.frames():
     } catch {
       if (auto) return;   // ex.: aberto via file:// — fica a tela de upload normal
       alert(location.protocol === "file:"
-        ? "O vídeo de exemplo só carrega com o site rodando num servidor (online, ou com \"python -m http.server\" na pasta site). Você ainda pode escolher um vídeo seu."
-        : "Não consegui baixar o vídeo de exemplo. Verifique a conexão e tente de novo.");
+        ? t("O vídeo de exemplo só carrega com o site rodando num servidor (online, ou com \"python -m http.server\" na pasta site). Você ainda pode escolher um vídeo seu.")
+        : t("Não consegui baixar o vídeo de exemplo. Verifique a conexão e tente de novo."));
     } finally {
       btns.forEach((b) => (b.disabled = false));
     }
@@ -682,7 +686,7 @@ for t, frame in video.frames():
       if (hasTrack()) track.currentTime = trackOffset();
       playMaster().catch(() => {});
     };
-    video.onerror = () => alert("Não consegui abrir este vídeo. Tente um MP4 (H.264) ou WebM.");
+    video.onerror = () => alert(t("Não consegui abrir este vídeo. Tente um MP4 (H.264) ou WebM."));
   }
 
   $("pick").onclick = () => $("file").click();
@@ -752,7 +756,7 @@ for t, frame in video.frames():
   const MIME = ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4",
                 "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
                .find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-  if (!MIME) $("exportHint").textContent = "Este navegador não suporta gravação de vídeo. Use Chrome ou Edge.";
+  if (!MIME) $("exportHint").textContent = t("Este navegador não suporta gravação de vídeo. Use Chrome ou Edge.");
 
   $("export").onclick = async () => {
     if (!MIME || recorder || exporting) return;

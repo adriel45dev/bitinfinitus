@@ -11,7 +11,10 @@
 
   const PRESETS = [2, 5, 10];        // reais
   const MIN = 1, MAX = 1000;
-  const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const t = window.t || ((s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)));
+  const lang = (window.I18N && window.I18N.lang) || "pt";
+  const locale = { pt: "pt-BR", en: "en-US", es: "es-ES" }[lang] || "pt-BR";
+  const brl = (v) => v.toLocaleString(locale, { style: "currency", currency: "BRL" });
 
   function mount(el) {
     const compact = el.dataset.donate === "compact";
@@ -21,20 +24,20 @@
       <div class="donate-head">
         <span class="donate-cup" aria-hidden="true">☕</span>
         <div>
-          <h3>Um café para o programador</h3>
-          <p>${compact ? "Gostou? Ajude a manter as ferramentas no ar." : "As ferramentas são gratuitas e de código aberto. Se alguma te ajudou, um café mantém o projeto vivo."}</p>
+          <h3>${t("Um café para o programador")}</h3>
+          <p>${compact ? t("Gostou? Ajude a manter as ferramentas no ar.") : t("As ferramentas são gratuitas e de código aberto. Se alguma te ajudou, um café mantém o projeto vivo.")}</p>
         </div>
       </div>
-      <div class="donate-amounts" role="radiogroup" aria-label="Valor da doação">
+      <div class="donate-amounts" role="radiogroup" aria-label="${t("Valor da doação")}">
         ${PRESETS.map((v) => `<button type="button" role="radio" data-v="${v}">R$ ${v}</button>`).join("")}
-        <button type="button" role="radio" data-v="other">Outro</button>
+        <button type="button" role="radio" data-v="other">${t("Outro")}</button>
       </div>
       <label class="donate-other" hidden>R$
-        <input type="text" inputmode="decimal" placeholder="Outro valor" aria-label="Outro valor em reais">
+        <input type="text" inputmode="decimal" placeholder="${t("Outro valor")}" aria-label="${t("Outro valor em reais")}">
       </label>
       <button type="button" class="donate-go"></button>
       <p class="donate-msg" role="status" hidden></p>
-      ${compact ? "" : '<p class="donate-note">Pagamento via Pix, processado pela LivePix.</p>'}`;
+      ${compact ? "" : `<p class="donate-note">${t("Pagamento via Pix, processado pela LivePix.")}</p>`}`;
 
     const opts = [...el.querySelectorAll("[data-v]")];
     const otherBox = el.querySelector(".donate-other");
@@ -59,7 +62,7 @@
       opts.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === String(choice))));
       otherBox.hidden = choice !== "other";
       const v = amount();
-      go.textContent = Number.isFinite(v) && v >= MIN ? `Doar ${brl(v)} com Pix` : "Doar com Pix";
+      go.textContent = Number.isFinite(v) && v >= MIN ? t("Doar {v} com Pix", { v: brl(v) }) : t("Doar com Pix");
     };
 
     opts.forEach((b) => (b.onclick = () => {
@@ -74,25 +77,25 @@
     go.onclick = async () => {
       const v = amount();
       if (!Number.isFinite(v) || v < MIN || v > MAX) {
-        say(`Escolha um valor entre ${brl(MIN)} e ${brl(MAX)}.`, true);
+        say(t("Escolha um valor entre {min} e {max}.", { min: brl(MIN), max: brl(MAX) }), true);
         return;
       }
       go.disabled = true;
-      say("Gerando o Pix…");
+      say(t("Gerando o Pix…"));
       try {
         const res = await fetch("/api/donate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ amount: v }),
+          body: JSON.stringify({ amount: v, lang }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.url) throw new Error(data.error || "erro");
-        say("Abrindo o checkout…");
+        say(t("Abrindo o checkout…"));
         window.location.href = data.url;          // checkout Pix da LivePix
       } catch (err) {
         say(err.message && err.message !== "erro" && err.message !== "Failed to fetch"
           ? err.message
-          : "Não foi possível iniciar a doação agora. Tente de novo em instantes.", true);
+          : t("Não foi possível iniciar a doação agora. Tente de novo em instantes."), true);
         go.disabled = false;
       }
     };

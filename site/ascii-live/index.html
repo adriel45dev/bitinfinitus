@@ -20,6 +20,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{{SITE_URL}}/assets/og/ascii-live.png">
 <link rel="canonical" href="{{SITE_URL}}/ascii-live/">
+<link rel="alternate" hreflang="pt-BR" href="{{SITE_URL}}/ascii-live/">
+<link rel="alternate" hreflang="en" href="{{SITE_URL}}/en/ascii-live/">
+<link rel="alternate" hreflang="es" href="{{SITE_URL}}/es/ascii-live/">
+<link rel="alternate" hreflang="x-default" href="{{SITE_URL}}/ascii-live/">
 <link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../assets/icons/favicon-96.png" type="image/png" sizes="96x96">
 <link rel="icon" href="../assets/icons/favicon-192.png" type="image/png" sizes="192x192">
@@ -36,7 +40,14 @@
 
 <aside id="panel">
   <header class="brand">
-    <a class="home-link" href="../">← bit<b>infinitus</b></a>
+    <div class="brand-top">
+      <a class="home-link" href="../">← bit<b>infinitus</b></a>
+      <nav class="lang-switch" aria-label="Idioma">
+        <a href="/ascii-live/" hreflang="pt-BR" lang="pt-BR" aria-current="true">PT</a>
+        <a href="/en/ascii-live/" hreflang="en" lang="en">EN</a>
+        <a href="/es/ascii-live/" hreflang="es" lang="es">ES</a>
+      </nav>
+    </div>
     <h1><span>&gt;_</span> ASCII Live</h1>
     <p class="sub">Vídeo em arte ASCII, direto no navegador.</p>
   </header>
@@ -192,6 +203,7 @@
 
 <video id="video" playsinline muted loop hidden></video>
 
+<script src="../assets/i18n.js"></script>
 <script src="js/ascii.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/app.js"></script>
