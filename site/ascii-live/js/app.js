@@ -123,16 +123,26 @@ for t, frame in video.frames():
   const track = new Audio();
   track.preload = "auto";
   let trackURL = null;
+  let trackStart = 0;       // segundo da trilha em que a composição começa (vale só para a trilha atual)
   let exporting = false;    // true do clique em "Gravar" até o arquivo ser salvo
 
   const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const fmtTenth = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
   const hasTrack = () => !!trackURL && track.readyState >= 1 && isFinite(track.duration) && track.duration > 0;
   const fitLoop = () => hasTrack() && S.audioFit === "loop";
+  // início efetivo da trilha e o trecho que é usado dali até o fim
+  const trackOffset = () => (hasTrack() ? Math.max(0, Math.min(trackStart, track.duration - 0.5)) : 0);
+  const trackSpan = () => (hasTrack() ? track.duration - trackOffset() : 0);
   // quem manda no tempo: a trilha no modo loop, o vídeo nos outros casos
   const master = () => (fitLoop() ? track : video);
+  // tempo da composição (0 = começo do arquivo exportado)
   function timeline() {
-    const m = master();
-    return { t: m.currentTime || 0, d: isFinite(m.duration) ? m.duration : 0 };
+    if (fitLoop()) return { t: Math.max(0, track.currentTime - trackOffset()), d: trackSpan() };
+    return { t: video.currentTime || 0, d: isFinite(video.duration) ? video.duration : 0 };
+  }
+  function seekTimeline(t) {
+    if (fitLoop()) track.currentTime = trackOffset() + t;
+    else video.currentTime = t;
   }
 
   if (!R.ok) alert("Seu navegador não suporta WebGL, que é necessário para esta página.");
@@ -257,8 +267,10 @@ for t, frame in video.frames():
     document.querySelectorAll("[data-fit]").forEach((b) => b.setAttribute("aria-checked", b.dataset.fit === S.audioFit));
     if (!on) return;
     $("trackDur").textContent = hasTrack() ? fmt(track.duration) : "";
+    $("trackStart-v").textContent = fmtTenth(trackOffset());
+    if (document.activeElement !== $("trackStart")) $("trackStart").value = trackStart;
     const vd = isFinite(video.duration) ? video.duration : 0;
-    const td = hasTrack() ? track.duration : 0;
+    const td = trackSpan();      // trecho usado: do início escolhido até o fim da trilha
     let h;
     if (S.audioFit === "loop") {
       h = "O vídeo repete até a trilha acabar";
@@ -391,35 +403,57 @@ for t, frame in video.frames():
     audio.trackVol.gain.value = S.trackVolume;
   }
 
-  // loop do elemento: o "mestre" segue o checkbox "loop" (desligado durante a gravação);
-  // o outro sempre repete para preencher o tempo do mestre
+  // loop: o vídeo usa o loop nativo (no modo "loop" ele sempre repete). A trilha nunca usa o
+  // loop nativo, porque ele voltaria ao segundo 0 e não ao início escolhido: quem a faz
+  // repetir é syncMedia (modo cortar) ou o "ended" abaixo (modo loop).
   function applyLoops() {
     const want = !exporting && $("loop").checked;
-    if (fitLoop()) { video.loop = true; track.loop = want; }
-    else { video.loop = want; track.loop = true; }
+    video.loop = fitLoop() ? true : want;
+    track.loop = false;
+  }
+  track.addEventListener("ended", () => {
+    if (fitLoop() && !exporting && $("loop").checked) {
+      track.currentTime = trackOffset();
+      track.play().catch(() => {});
+    }
+  });
+
+  // coloca o elemento "escravo" no tempo certo; cycle = tamanho da volta dele
+  function follow(s, pos, want, cycle, masterPlaying) {
+    let drift = Math.abs(pos - want);
+    drift = Math.min(drift, cycle - drift);          // distância "circular" (perto da volta do loop)
+    if (!masterPlaying) {
+      if (!s.paused) s.pause();
+      if ((drift > 0.05 || s.ended) && !s.seeking) s.currentTime = s === track ? trackOffset() + want : want;
+      return;
+    }
+    if ((drift > 0.25 || s.ended) && !s.seeking) s.currentTime = s === track ? trackOffset() + want : want;
+    if (s.paused && !s.seeking) s.play().catch(() => {});
   }
 
   // mantém a trilha e o vídeo no mesmo tempo (o "escravo" segue o mestre)
   function syncMedia() {
-    if (audio) {        // fade-out no fim, quando a trilha é cortada junto com o vídeo
+    if (audio) {
       let f = 1;
-      if (hasTrack() && !fitLoop() && video.duration) {
-        const len = Math.min(1, video.duration / 4);
-        f = Math.max(0, Math.min(1, (video.duration - video.currentTime) / len));
+      if (hasTrack()) {
+        const { t, d } = timeline();
+        if (trackOffset() > 0) f = Math.min(1, t / 0.4);            // fade-in curto ao começar no meio da música
+        if (!fitLoop() && d) {                                     // fade-out quando a trilha é cortada com o vídeo
+          const len = Math.min(1, d / 4);
+          f = Math.min(f, Math.max(0, (d - t) / len));
+        }
       }
-      audio.fade.gain.value = f;
+      audio.fade.gain.value = Math.max(0, f);
     }
     if (!hasTrack() || !video.src || !video.duration) return;
-    const m = master(), s = m === video ? track : video;
-    const want = m.currentTime % s.duration;
-    let drift = Math.abs(s.currentTime - want);
-    drift = Math.min(drift, s.duration - drift);     // distância "circular" (perto da volta do loop)
-    if (m.paused || m.ended) {
-      if (!s.paused) s.pause();
-      if (drift > 0.05 && !s.seeking) s.currentTime = want;
-    } else {
-      if (drift > 0.25 && !s.seeking) s.currentTime = want;
-      if (s.paused && !s.seeking) s.play().catch(() => {});
+    const off = trackOffset();
+    if (fitLoop()) {          // mestre: trilha (do início escolhido ao fim); o vídeo repete
+      if (track.currentTime < off - 0.05 && !track.seeking && !track.ended) track.currentTime = off;
+      const t = Math.max(0, track.currentTime - off);
+      follow(video, video.currentTime, t % video.duration, video.duration, !track.paused && !track.ended);
+    } else {                  // mestre: vídeo; a trilha toca do início escolhido e repete se acabar
+      const span = trackSpan();
+      follow(track, track.currentTime - off, video.currentTime % span, span, !video.paused && !video.ended);
     }
   }
 
@@ -442,11 +476,16 @@ for t, frame in video.frames():
     $("trackName").textContent = file.name;
     $("trackName").title = file.name;
     track.src = trackURL;
+    trackStart = 0;
     $("mute").checked = false;                    // quem escolhe uma música quer ouvir
     applyMute();
     applyVolumes();
     syncTrackUI();
     track.onloadedmetadata = () => {
+      const max = Math.max(0, Math.floor((track.duration - 1) * 10) / 10);
+      $("trackStart").max = max;
+      $("trackStart").value = 0;
+      $("trackStart").disabled = max <= 0;
       applyLoops();
       syncTrackUI();
       if (!video.src) return;
@@ -482,6 +521,16 @@ for t, frame in video.frames():
     applyLoops();
     if (wasPlaying) playMaster().catch(() => {});
   }
+
+  // início da trilha: ao arrastar, a composição volta ao começo para ouvir o trecho escolhido
+  $("trackStart").addEventListener("input", (e) => {
+    if (exporting || !hasTrack()) { e.target.value = trackStart; return; }
+    trackStart = parseFloat(e.target.value);
+    $("trackStart-v").textContent = fmtTenth(trackStart);
+    track.currentTime = trackOffset();
+    if (!fitLoop()) video.currentTime = 0;
+    syncTrackUI();
+  });
 
   $("pickAudio").onclick = () => { if (!exporting) $("audioFile").click(); };
   $("audioFile").onchange = (e) => { loadTrack(e.target.files[0]); e.target.value = ""; };
@@ -532,7 +581,7 @@ for t, frame in video.frames():
       for (const id of ["play", "seek", "export", "snap"]) $(id).disabled = !MIME && id === "export";
       applyLoops();
       syncTrackUI();
-      if (hasTrack()) track.currentTime = 0;
+      if (hasTrack()) track.currentTime = trackOffset();
       playMaster().catch(() => {});
     };
     video.onerror = () => alert("Não consegui abrir este vídeo. Tente um MP4 (H.264) ou WebM.");
@@ -574,8 +623,8 @@ for t, frame in video.frames():
     applyMute();
   };
   $("seek").oninput = (e) => {
-    const m = master();
-    if (m.duration) m.currentTime = (e.target.value / 1000) * m.duration;
+    const { d } = timeline();
+    if (d) seekTimeline((e.target.value / 1000) * d);
   };
   addEventListener("keydown", (e) => {
     if (e.code === "Space" && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName) && !$("play").disabled) {
@@ -616,7 +665,7 @@ for t, frame in video.frames():
     video.pause();
     track.pause();
     applyLoops();
-    await Promise.all(withTrack ? [seekTo(video, 0), seekTo(track, 0)] : [seekTo(video, 0)]);
+    await Promise.all(withTrack ? [seekTo(video, 0), seekTo(track, trackOffset())] : [seekTo(video, 0)]);
     renderFrame(performance.now());
 
     const stream = out.captureStream(60);

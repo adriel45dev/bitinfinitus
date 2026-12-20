@@ -132,6 +132,10 @@
         <button data-fit="cut" role="radio">Cortar <small>dura o vídeo</small></button>
       </div>
       <p class="hint" id="fitHint"></p>
+      <div class="row track-start">
+        <label for="trackStart">Início da trilha<output id="trackStart-v">0:00.0</output></label>
+        <input type="range" id="trackStart" min="0" max="0" step="0.1" value="0">
+      </div>
       <div id="g-audio"></div>
     </div>
     <p class="hint" id="audioHint">Música ou narração (MP3, WAV, M4A…) para tocar junto com o vídeo. Também dá para arrastar o arquivo para a página.</p>

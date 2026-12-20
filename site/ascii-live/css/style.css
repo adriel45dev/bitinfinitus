@@ -61,7 +61,7 @@ button.wide { width: 100%; }
 .segmented button { background: transparent; padding: 7px 6px; }
 .segmented button small { color: var(--muted); font-size: 10.5px; }
 .segmented button[aria-checked=true] { background: var(--line); border-color: var(--line-2); }
-#g-audio { margin-top: 12px; }
+.track-start { margin-top: 12px; }
 
 .track { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 6px 6px 10px;
   background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font-family: var(--mono); font-size: 12px; }
