@@ -324,10 +324,33 @@ for t, frame in video.frames():
 
   function loadFile(file) {
     if (!file || !file.type.startsWith("video/")) { alert("Escolha um arquivo de vídeo."); return; }
+    loadBlob(file, file.name);
+  }
+
+  // vídeo de exemplo (gerado por tools/make_sample.py). É baixado como blob para
+  // ficar com a mesma origem da página: assim o WebGL e a gravação funcionam.
+  const SAMPLE_URL = "media/exemplo.mp4";
+  async function loadSample() {
+    const btns = [$("sample"), $("sample2")];
+    btns.forEach((b) => (b.disabled = true));
+    try {
+      const res = await fetch(SAMPLE_URL);
+      if (!res.ok) throw new Error(res.status);
+      loadBlob(await res.blob(), "exemplo.mp4");
+    } catch {
+      alert(location.protocol === "file:"
+        ? "O vídeo de exemplo só carrega com o site rodando num servidor (online, ou com \"python -m http.server\" na pasta site). Você ainda pode escolher um vídeo seu."
+        : "Não consegui baixar o vídeo de exemplo. Verifique a conexão e tente de novo.");
+    } finally {
+      btns.forEach((b) => (b.disabled = false));
+    }
+  }
+
+  function loadBlob(blob, name) {
     if (recorder) cancelRecording();
     if (video.src) URL.revokeObjectURL(video.src);
-    fileName = file.name.replace(/\.[^.]+$/, "") || "video";
-    video.src = URL.createObjectURL(file);
+    fileName = name.replace(/\.[^.]+$/, "") || "video";
+    video.src = URL.createObjectURL(blob);
     ensureAudio();
     video.onloadedmetadata = () => {
       layoutDirty = true;
@@ -340,6 +363,8 @@ for t, frame in video.frames():
 
   $("pick").onclick = () => $("file").click();
   $("drop").onclick = () => $("file").click();
+  $("sample").onclick = loadSample;
+  $("sample2").onclick = (e) => { e.stopPropagation(); loadSample(); };   // não abre o seletor de arquivo
   $("file").onchange = (e) => loadFile(e.target.files[0]);
 
   let dragDepth = 0;
@@ -447,5 +472,5 @@ for t, frame in video.frames():
   }
 
   // exposto para depuração/testes no console
-  window.asciiLive = { S, R, panel, video, loadFile, renderFrame, set };
+  window.asciiLive = { S, R, panel, video, loadFile, loadSample, renderFrame, set };
 })();

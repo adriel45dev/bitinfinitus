@@ -6,6 +6,7 @@ Transforma vídeos em arte ASCII colorida.
 |---|---|
 | [`site/`](site/) | Site estático: envie um vídeo, ajuste ao vivo e exporte em MP4. Tudo roda no navegador (WebGL), nenhum arquivo é enviado para servidor. |
 | [`ascii_video.py`](ascii_video.py) | Versão de linha de comando (Python + ffmpeg) para vídeos longos ou máxima qualidade. |
+| [`tools/make_sample.py`](tools/make_sample.py) | Gera o vídeo de exemplo do site (`site/media/exemplo.mp4`): fogos de artifício sobre uma cidade, 100% procedural, sem imagens de terceiros. |
 
 ## Formatos de exportação (site)
 

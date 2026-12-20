@@ -23,7 +23,10 @@
     <p class="sub">Vídeo em arte ASCII, direto no navegador.</p>
   </header>
 
-  <button class="primary wide" id="pick">Escolher vídeo…</button>
+  <div class="stack">
+    <button class="primary wide" id="pick">Escolher vídeo…</button>
+    <button class="wide" id="sample">▶ Usar vídeo de exemplo</button>
+  </div>
   <input type="file" id="file" accept="video/*" hidden>
 
   <details open>
@@ -124,6 +127,9 @@
   .:-=+*#%@</pre>
         <strong>Arraste um vídeo para cá</strong>
         ou toque para escolher um arquivo
+        <div class="drop-or">
+          <button id="sample2" type="button">▶ Experimentar com um vídeo de exemplo</button>
+        </div>
       </div>
     </div>
     <div id="rec">gravando <span id="recPct">0%</span></div>

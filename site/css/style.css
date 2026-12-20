@@ -73,6 +73,9 @@ main { display: grid; grid-template-rows: 1fr auto; min-width: 0; min-height: 0;
 #drop.over { border-color: var(--accent); background: var(--accent-dim); color: var(--text); }
 #drop pre { font: 12px/1.1 var(--mono); color: var(--accent); margin: 0 0 14px; }
 #drop strong { color: var(--text); font-size: 15px; display: block; margin-bottom: 4px; }
+.drop-or { margin-top: 18px; }
+.drop-or button { background: var(--accent-dim); color: var(--accent); border-color: #2a5a3e; padding: 9px 16px; }
+.drop-or button:hover:not(:disabled) { border-color: var(--accent); }
 body.has-video #drop { display: none; }
 body.has-video #out { display: block; }
 body.dragging.has-video #drop { display: grid; background: rgba(11,13,16,.85); }
