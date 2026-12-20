@@ -30,8 +30,13 @@ site/                       publicado como raiz do site
     ├── js/ascii.js  editor.js  app.js
     └── media/exemplo.mp4
 api/
-└── donate.js               função serverless: cria o Pix na LivePix
+├── donate.js               função serverless: cria o Pix na LivePix
+└── seo.js                  gera /sitemap.xml e /robots.txt (rewrites no vercel.json)
 ```
+
+## SEO
+
+`/sitemap.xml` e `/robots.txt` são gerados pela função [`api/seo.js`](api/seo.js) com o domínio da própria requisição, então funcionam em qualquer endereço (`*.vercel.app` ou domínio próprio). Para fixar o domínio canônico, defina `SITE_URL` na Vercel. **Ao criar uma nova ferramenta, acrescente a página na lista `PAGES` desse arquivo.**
 
 ## Doações (“Um café para o programador”)
 

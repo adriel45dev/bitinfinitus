@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": "site",
+  "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/seo?file=sitemap" },
+    { "source": "/robots.txt", "destination": "/api/seo?file=robots" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
