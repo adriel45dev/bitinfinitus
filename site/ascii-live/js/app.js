@@ -229,7 +229,10 @@ for t, frame in video.frames():
     else video.currentTime = t;
   }
 
-  if (!R.ok) alert(t("Seu navegador não suporta WebGL, que é necessário para esta página."));
+  // sem WebGL: quase sempre é a aceleração de hardware desligada ou a placa de vídeo
+  // bloqueada pelo navegador depois de um travamento; a mensagem diz como resolver
+  if (!R.ok) alert(t("Não consegui usar o WebGL (aceleração gráfica), que esta página precisa. No Chrome: abra Configurações → Sistema, ative \"Usar aceleração gráfica quando disponível\" e reinicie o navegador. Se já estiver ativado, feche todas as janelas do navegador e abra de novo."));
+  R.onrestore = () => { layoutDirty = true; };
 
   function save() {
     try { localStorage.setItem(STORAGE, JSON.stringify(S)); } catch { /* cota cheia: ignora */ }

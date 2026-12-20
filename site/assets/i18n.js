@@ -183,7 +183,8 @@ window.I18N_STRINGS = {
     "A trilha termina junto com o vídeo, com fade-out no final ({d}).": "The track ends with the video, fading out at the end ({d}).",
     "A trilha termina junto com o vídeo, com fade-out no final.": "The track ends with the video, fading out at the end.",
     "Como ela é mais curta, repete até o fim.": "Since it's shorter, it repeats until the end.",
-    "Seu navegador não suporta WebGL, que é necessário para esta página.": "Your browser doesn't support WebGL, which this page requires.",
+    "Não consegui usar o WebGL (aceleração gráfica), que esta página precisa. No Chrome: abra Configurações → Sistema, ative \"Usar aceleração gráfica quando disponível\" e reinicie o navegador. Se já estiver ativado, feche todas as janelas do navegador e abra de novo.":
+      "Couldn't use WebGL (graphics acceleration), which this page needs. In Chrome: open Settings → System, turn on \"Use graphics acceleration when available\" and restart the browser. If it's already on, close every browser window and open it again.",
     "Vertical 1080×1920, para Reels, TikTok e Shorts: o vídeo em cima e o código sendo digitado embaixo.":
       "Vertical 1080×1920, for Reels, TikTok and Shorts: the video on top and the code being typed below.",
     "Mantém a proporção do vídeo original.": "Keeps the original video's aspect ratio.",
@@ -372,7 +373,8 @@ window.I18N_STRINGS = {
     "A trilha termina junto com o vídeo, com fade-out no final ({d}).": "La pista termina junto con el video, con fundido al final ({d}).",
     "A trilha termina junto com o vídeo, com fade-out no final.": "La pista termina junto con el video, con fundido al final.",
     "Como ela é mais curta, repete até o fim.": "Como es más corta, se repite hasta el final.",
-    "Seu navegador não suporta WebGL, que é necessário para esta página.": "Tu navegador no admite WebGL, que es necesario para esta página.",
+    "Não consegui usar o WebGL (aceleração gráfica), que esta página precisa. No Chrome: abra Configurações → Sistema, ative \"Usar aceleração gráfica quando disponível\" e reinicie o navegador. Se já estiver ativado, feche todas as janelas do navegador e abra de novo.":
+      "No pude usar WebGL (aceleración gráfica), que esta página necesita. En Chrome: abre Configuración → Sistema, activa \"Usar aceleración de gráficos cuando esté disponible\" y reinicia el navegador. Si ya está activado, cierra todas las ventanas del navegador y ábrelo de nuevo.",
     "Vertical 1080×1920, para Reels, TikTok e Shorts: o vídeo em cima e o código sendo digitado embaixo.":
       "Vertical 1080×1920, para Reels, TikTok y Shorts: el video arriba y el código escribiéndose abajo.",
     "Mantém a proporção do vídeo original.": "Mantiene la proporción del video original.",

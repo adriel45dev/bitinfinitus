@@ -61,11 +61,21 @@ void main() {
       this.bloomCv = document.createElement("canvas");
       this.bctx = this.bloomCv.getContext("2d");
       this.glc = document.createElement("canvas");
-      this.gl = this.glc.getContext("webgl", { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false });
+      const opts = { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false };
+      this.gl = this.glc.getContext("webgl", opts) || this.glc.getContext("experimental-webgl", opts);
       this.filterOK = typeof this.ctx.filter === "string";
       this.L = { cols: 0, rows: 0, cw: 0, ch: 0, W: 0, H: 0, n: 0, chars: "" };
       this.frameNo = 0;
-      this.ok = !!this.gl && this._initGL();
+      this.onrestore = null;     // chamado quando o WebGL volta depois de cair (refazer o layout)
+      try { this.ok = !!this.gl && this._initGL(); } catch (e) { console.error("WebGL:", e); this.ok = false; }
+
+      // se a placa de vídeo reiniciar (driver, outra aba pesada…), o contexto cai: espera ele
+      // voltar e recria shaders e texturas, em vez de deixar a página parada
+      this.glc.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.ok = false; });
+      this.glc.addEventListener("webglcontextrestored", () => {
+        try { this.ok = this._initGL(); } catch (e) { console.error("WebGL:", e); this.ok = false; }
+        if (this.ok && this.onrestore) this.onrestore();
+      });
     }
 
     _initGL() {
