@@ -1,0 +1,17 @@
+# vídeos de teste e referências (não versionar)
+concept/
+videos/
+saida/
+*.mp4
+*.webm
+*.mov
+
+# versão antiga em arquivo único, substituída por site/
+ascii_live.html
+
+# sistema / editor
+__pycache__/
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/
