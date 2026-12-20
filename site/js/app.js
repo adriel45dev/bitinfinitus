@@ -330,14 +330,20 @@ for t, frame in video.frames():
   // vídeo de exemplo (gerado por tools/make_sample.py). É baixado como blob para
   // ficar com a mesma origem da página: assim o WebGL e a gravação funcionam.
   const SAMPLE_URL = "media/exemplo.mp4";
-  async function loadSample() {
+  let loadId = 0;     // impede que um carregamento antigo sobrescreva um mais novo
+
+  // auto = true: carregado sozinho ao abrir o site (sem avisos em caso de erro)
+  async function loadSample(auto = false) {
+    const id = ++loadId;
     const btns = [$("sample"), $("sample2")];
     btns.forEach((b) => (b.disabled = true));
     try {
       const res = await fetch(SAMPLE_URL);
       if (!res.ok) throw new Error(res.status);
-      loadBlob(await res.blob(), "exemplo.mp4");
+      const blob = await res.blob();
+      if (id === loadId) loadBlob(blob, "exemplo.mp4", auto);   // o usuário não escolheu outro nesse meio-tempo
     } catch {
+      if (auto) return;   // ex.: aberto via file:// — fica a tela de upload normal
       alert(location.protocol === "file:"
         ? "O vídeo de exemplo só carrega com o site rodando num servidor (online, ou com \"python -m http.server\" na pasta site). Você ainda pode escolher um vídeo seu."
         : "Não consegui baixar o vídeo de exemplo. Verifique a conexão e tente de novo.");
@@ -346,24 +352,27 @@ for t, frame in video.frames():
     }
   }
 
-  function loadBlob(blob, name) {
+  // auto = true: sem gesto do usuário, então o vídeo toca mudo e o áudio só é
+  // ligado no primeiro clique (play, "mudo" ou gravar) — regra de autoplay dos navegadores.
+  function loadBlob(blob, name, auto = false) {
+    if (!auto) loadId++;
     if (recorder) cancelRecording();
     if (video.src) URL.revokeObjectURL(video.src);
     fileName = name.replace(/\.[^.]+$/, "") || "video";
     video.src = URL.createObjectURL(blob);
-    ensureAudio();
+    if (!auto) ensureAudio();
     video.onloadedmetadata = () => {
       layoutDirty = true;
       document.body.classList.add("has-video");
       for (const id of ["play", "seek", "export", "snap"]) $(id).disabled = !MIME && id === "export";
-      video.play().then(() => audio.ac.resume()).catch(() => {});
+      video.play().then(() => audio && audio.ac.resume()).catch(() => {});
     };
     video.onerror = () => alert("Não consegui abrir este vídeo. Tente um MP4 (H.264) ou WebM.");
   }
 
   $("pick").onclick = () => $("file").click();
   $("drop").onclick = () => $("file").click();
-  $("sample").onclick = loadSample;
+  $("sample").onclick = () => loadSample();
   $("sample2").onclick = (e) => { e.stopPropagation(); loadSample(); };   // não abre o seletor de arquivo
   $("file").onchange = (e) => loadFile(e.target.files[0]);
 
@@ -375,13 +384,22 @@ for t, frame in video.frames():
   addEventListener("drop", (e) => { e.preventDefault(); dragOff(); loadFile(e.dataTransfer.files[0]); });
 
   $("play").onclick = () => {
-    if (audio) audio.ac.resume();
-    video.paused ? video.play() : video.pause();
+    ensureAudio().ac.resume().catch(() => {});      // primeiro clique liga o áudio (se o vídeo abriu sozinho)
+    if (!video.paused) return video.pause();
+    video.play().catch(() => {                     // sem permissão de som: toca mudo
+      $("mute").checked = true;
+      applyMute();
+      video.muted = true;
+      video.play().catch(() => {});
+    });
   };
   video.onplay = () => ($("play").textContent = "❚❚");
   video.onpause = () => ($("play").textContent = "▶");
   $("loop").onchange = (e) => { if (!recorder) video.loop = e.target.checked; };
-  $("mute").onchange = applyMute;
+  $("mute").onchange = () => {
+    if (video.src) ensureAudio().ac.resume().catch(() => {});
+    applyMute();
+  };
   $("seek").oninput = (e) => { if (video.duration) video.currentTime = (e.target.value / 1000) * video.duration; };
   addEventListener("keydown", (e) => {
     if (e.code === "Space" && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName) && !$("play").disabled) {
@@ -470,6 +488,9 @@ for t, frame in video.frames():
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
+
+  // abre o site já com o vídeo de exemplo tocando (mudo)
+  loadSample(true);
 
   // exposto para depuração/testes no console
   window.asciiLive = { S, R, panel, video, loadFile, loadSample, renderFrame, set };
