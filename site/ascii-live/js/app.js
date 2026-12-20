@@ -610,8 +610,8 @@ for t, frame in video.frames():
     syncTrackUI();
   });
 
-  // trilha de exemplo (gerada por tools/make_track.py, sem música de terceiros)
-  const SAMPLE_TRACK_URL = "media/trilha-exemplo.mp3";
+  // trilha de exemplo: "Convergence", de adriel.45 (autor do bitinfinitus)
+  const SAMPLE_TRACK_URL = "media/convergence.mp3";
   $("sampleAudio").onclick = async () => {
     if (exporting) return;
     ensureAudio().ac.resume().catch(() => {});    // dentro do clique: libera o áudio
@@ -620,7 +620,7 @@ for t, frame in video.frames():
       const res = await fetch(SAMPLE_TRACK_URL);
       if (!res.ok) throw new Error(res.status);
       const blob = await res.blob();
-      await loadTrack(new File([blob], "trilha-exemplo.mp3", { type: "audio/mpeg" }));
+      await loadTrack(new File([blob], "Convergence – adriel.45.mp3", { type: "audio/mpeg" }));
     } catch {
       alert(location.protocol === "file:"
         ? "A trilha de exemplo só carrega com o site rodando num servidor (online, ou com \"python -m http.server\" na pasta site). Você ainda pode escolher um áudio seu."

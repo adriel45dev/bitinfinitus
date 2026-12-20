@@ -33,7 +33,7 @@ Transforma qualquer vídeo em arte ASCII colorida, ao vivo. Você envia o vídeo
 - Renderização em **WebGL**, rápida o bastante para ajustar tudo enquanto o vídeo toca.
 - Controle de colunas, conjunto de caracteres, cores, gama, contraste, brilho (*bloom*) e linhas de varredura.
 - Presets prontos e botão para voltar ao padrão.
-- **Trilha sonora externa:** adicione uma música ou narração e escolha entre **Loop** (o vídeo repete até a trilha acabar) ou **Cortar** (a trilha termina junto com o vídeo, com fade-out), com controle do ponto de início da trilha e volume separado para a trilha e para o som original. Há uma trilha de exemplo para experimentar.
+- **Trilha sonora externa:** adicione uma música ou narração e escolha entre **Loop** (o vídeo repete até a trilha acabar) ou **Cortar** (a trilha termina junto com o vídeo, com fade-out), com controle do ponto de início da trilha e volume separado para a trilha e para o som original. Há uma trilha de exemplo para experimentar: *Convergence*, de adriel.45.
 - Dois formatos de exportação:
   - **Só ASCII:** o vídeo na proporção original.
   - **Vídeo + código 9:16:** 1080×1920 para Reels, TikTok e Shorts, com o vídeo em cima e o código do algoritmo sendo digitado embaixo, sincronizado com o vídeo.
@@ -52,7 +52,7 @@ site/               o site publicado
 ├── assets/         identidade visual, ícones e imagens de compartilhamento
 └── ascii-live/     a ferramenta ASCII Live (HTML, CSS e JS)
 api/                funções serverless do site
-tools/              scripts de apoio (vídeo e trilha de exemplo, imagens Open Graph)
+tools/              scripts de apoio (vídeo de exemplo, trilha da prévia, imagens Open Graph)
 docs/               imagens deste README
 ascii_video.py      versão de linha de comando do ASCII Live
 ```

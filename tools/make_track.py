@@ -9,7 +9,7 @@ Dois formatos:
   loop   4 compassos (7,5 s), o tamanho do vídeo de prévia da home. Renderizado
          "em círculo": as caudas das notas que passam do fim voltam para o começo,
          então ele repete sem emenda.
-  song   16 compassos (30 s) + final: a trilha de exemplo da ferramenta. Introdução
+  song   16 compassos (30 s) + final: uma trilha alternativa (não usada no site). Introdução
          só com pad e arpejo (0:00-0:07), bateria a partir de 0:07,5, variação do
          arpejo em 0:15 e um acorde final que soa até sumir.
 
