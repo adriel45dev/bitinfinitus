@@ -26,6 +26,7 @@ python -m http.server 8000
 
 O site é 100% estático (HTML, CSS e JS, sem build). Qualquer hospedagem estática serve; publique **o conteúdo da pasta `site/`**:
 
+- **Vercel** (configurado): importe o repositório em https://vercel.com/new e clique em *Deploy*. O [`vercel.json`](vercel.json) já diz para publicar a pasta `site/` sem build. Cada `git push` na `main` publica de novo.
 - **Netlify Drop**: arraste a pasta `site/` em https://app.netlify.com/drop.
 - **Cloudflare Pages / Vercel**: novo projeto, diretório de saída `site`, sem comando de build.
 - **GitHub Pages**: suba o repositório e, em *Settings → Pages*, publique a pasta `site/` (ou copie o conteúdo para `docs/`).
