@@ -64,6 +64,8 @@ for t, frame in video.frames():
     ["codeSize",    "g-code",  "Tamanho da fonte",        18, 44, 1],
     ["typeStart",   "g-code",  "Começa a digitar em",     0, 0.5, 0.01, "pct"],
     ["typeEnd",     "g-code",  "Termina de digitar em",   0.3, 1, 0.01, "pct"],
+    ["trackVolume", "g-audio", "Volume da trilha",        0, 1, 0.01, "pct"],
+    ["origVolume",  "g-audio", "Som original do vídeo",   0, 1, 0.01, "pct"],
   ];
 
   // aparência do ASCII (é o que os presets mudam)
@@ -79,6 +81,8 @@ for t, frame in video.frames():
     layout: "social", socialCols: 135, socialSplit: 0.57,
     codeFile: "ascii.py", code: DEFAULT_CODE, codeSize: 28,
     typeStart: 0, typeEnd: 0.95, lineNumbers: true,
+    // trilha externa: "loop" = o vídeo repete até a trilha acabar; "cut" = a trilha acaba com o vídeo
+    audioFit: "cut", trackVolume: 1, origVolume: 0,
   };
   const DEFAULTS = Object.assign({}, LOOK_DEFAULTS, FORMAT_DEFAULTS);
 
@@ -114,6 +118,23 @@ for t, frame in video.frames():
   let geo = null;           // geometria atual: crop do vídeo, áreas da composição
   let fileName = "video";
 
+  // trilha sonora externa (opcional). Um único elemento <audio>: o WebAudio só
+  // aceita uma fonte por elemento, então trocar de trilha troca só o src.
+  const track = new Audio();
+  track.preload = "auto";
+  let trackURL = null;
+  let exporting = false;    // true do clique em "Gravar" até o arquivo ser salvo
+
+  const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const hasTrack = () => !!trackURL && track.readyState >= 1 && isFinite(track.duration) && track.duration > 0;
+  const fitLoop = () => hasTrack() && S.audioFit === "loop";
+  // quem manda no tempo: a trilha no modo loop, o vídeo nos outros casos
+  const master = () => (fitLoop() ? track : video);
+  function timeline() {
+    const m = master();
+    return { t: m.currentTime || 0, d: isFinite(m.duration) ? m.duration : 0 };
+  }
+
   if (!R.ok) alert("Seu navegador não suporta WebGL, que é necessário para esta página.");
 
   function save() {
@@ -126,6 +147,8 @@ for t, frame in video.frames():
     S[key] = value;
     if (LAYOUT_KEYS.has(key)) layoutDirty = true;
     if (key === "code" || key === "codeFile") panel.setCode(S.code, S.codeFile);
+    if (key === "trackVolume" || key === "origVolume") applyVolumes();
+    if (key === "audioFit") onFitChange();
     save();
     if (!silent) syncUI();
   }
@@ -168,6 +191,9 @@ for t, frame in video.frames():
 
   document.querySelectorAll("[data-layout]").forEach((b) => {
     b.onclick = () => { if (!recorder) set("layout", b.dataset.layout); };
+  });
+  document.querySelectorAll("[data-fit]").forEach((b) => {
+    b.onclick = () => { if (!exporting) set("audioFit", b.dataset.fit); };
   });
 
   for (const name of Object.keys(PRESETS)) {
@@ -219,6 +245,32 @@ for t, frame in video.frames():
     $("bg").value = S.bg;
     $("invert").checked = S.invert;
     $("lineNumbers").checked = S.lineNumbers;
+    syncTrackUI();
+  }
+
+  function syncTrackUI() {
+    const on = !!trackURL;
+    $("trackInfo").hidden = !on;
+    $("trackOpts").hidden = !on;
+    $("audioHint").hidden = on;
+    $("pickAudio").textContent = on ? "♪ Trocar áudio…" : "♪ Adicionar áudio…";
+    document.querySelectorAll("[data-fit]").forEach((b) => b.setAttribute("aria-checked", b.dataset.fit === S.audioFit));
+    if (!on) return;
+    $("trackDur").textContent = hasTrack() ? fmt(track.duration) : "";
+    const vd = isFinite(video.duration) ? video.duration : 0;
+    const td = hasTrack() ? track.duration : 0;
+    let h;
+    if (S.audioFit === "loop") {
+      h = "O vídeo repete até a trilha acabar";
+      if (td) h += `: o resultado terá ${fmt(td)}`;
+      h += ".";
+    } else {
+      h = "A trilha termina junto com o vídeo, com fade-out no final";
+      if (vd) h += ` (${fmt(vd)})`;
+      h += ".";
+      if (td && vd && td < vd) h += " Como ela é mais curta, repete até o fim.";
+    }
+    $("fitHint").textContent = h;
   }
   syncUI();
 
@@ -256,9 +308,11 @@ for t, frame in video.frames():
     $("info").textContent = `grade ${R.L.cols}×${R.L.rows} · saída ${geo.W}×${geo.H}`;
   }
 
+  // no modo loop o código é digitado ao longo da trilha inteira, não a cada volta do vídeo
   function typingProgress() {
-    if (!video.duration) return 0;
-    const t = video.currentTime / video.duration;
+    const { t: now, d } = timeline();
+    if (!d) return 0;
+    const t = now / d;
     return (t - S.typeStart) / Math.max(0.01, S.typeEnd - S.typeStart);
   }
 
@@ -292,6 +346,7 @@ for t, frame in video.frames():
   }
 
   function loop(now) {
+    syncMedia();
     renderFrame(now);
     updateTime();
     requestAnimationFrame(loop);
@@ -304,23 +359,133 @@ for t, frame in video.frames():
      ====================================================================== */
   let audio = null;   // grafo de áudio (criado no primeiro gesto do usuário)
 
+  //   vídeo  → videoVol ─┐
+  //   trilha → trackVol → fade ─┴→ mix ─┬→ gain ("mudo") → alto-falantes
+  //                                     └→ dest (gravação, sempre com som)
   function ensureAudio() {
     if (audio) return audio;
     const ac = new AudioContext();
-    const src = ac.createMediaElementSource(video);
+    const mix = ac.createGain();
     const gain = ac.createGain();
     const dest = ac.createMediaStreamDestination();
-    src.connect(gain).connect(ac.destination);   // alto-falantes (controlado pelo "mudo")
-    src.connect(dest);                            // gravação (sempre com som)
+    mix.connect(gain).connect(ac.destination);
+    mix.connect(dest);
+    const videoVol = ac.createGain();
+    ac.createMediaElementSource(video).connect(videoVol).connect(mix);
+    const trackVol = ac.createGain(), fade = ac.createGain();
+    ac.createMediaElementSource(track).connect(trackVol).connect(fade).connect(mix);
     video.muted = false;                          // o "mudo" agora é o ganho
-    audio = { ac, gain, dest };
+    audio = { ac, gain, dest, videoVol, trackVol, fade };
     applyMute();
+    applyVolumes();
     return audio;
   }
   function applyMute() {
     if (audio) audio.gain.gain.value = $("mute").checked ? 0 : 1;
     else video.muted = $("mute").checked;
   }
+  // com trilha, o som original do vídeo segue o slider (padrão: 0%); sem trilha, toca normal
+  function applyVolumes() {
+    if (!audio) return;
+    audio.videoVol.gain.value = trackURL ? S.origVolume : 1;
+    audio.trackVol.gain.value = S.trackVolume;
+  }
+
+  // loop do elemento: o "mestre" segue o checkbox "loop" (desligado durante a gravação);
+  // o outro sempre repete para preencher o tempo do mestre
+  function applyLoops() {
+    const want = !exporting && $("loop").checked;
+    if (fitLoop()) { video.loop = true; track.loop = want; }
+    else { video.loop = want; track.loop = true; }
+  }
+
+  // mantém a trilha e o vídeo no mesmo tempo (o "escravo" segue o mestre)
+  function syncMedia() {
+    if (audio) {        // fade-out no fim, quando a trilha é cortada junto com o vídeo
+      let f = 1;
+      if (hasTrack() && !fitLoop() && video.duration) {
+        const len = Math.min(1, video.duration / 4);
+        f = Math.max(0, Math.min(1, (video.duration - video.currentTime) / len));
+      }
+      audio.fade.gain.value = f;
+    }
+    if (!hasTrack() || !video.src || !video.duration) return;
+    const m = master(), s = m === video ? track : video;
+    const want = m.currentTime % s.duration;
+    let drift = Math.abs(s.currentTime - want);
+    drift = Math.min(drift, s.duration - drift);     // distância "circular" (perto da volta do loop)
+    if (m.paused || m.ended) {
+      if (!s.paused) s.pause();
+      if (drift > 0.05 && !s.seeking) s.currentTime = want;
+    } else {
+      if (drift > 0.25 && !s.seeking) s.currentTime = want;
+      if (s.paused && !s.seeking) s.play().catch(() => {});
+    }
+  }
+
+  function playMaster() {
+    if (audio) audio.ac.resume().catch(() => {});
+    return master().play();
+  }
+
+  // ---- trilha sonora externa
+  const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba)$/i;
+  const isAudio = (f) => f && (f.type.startsWith("audio/") || AUDIO_EXT.test(f.name));
+
+  function loadTrack(file) {
+    if (exporting || !file) return;
+    if (!isAudio(file)) { alert("Escolha um arquivo de áudio (MP3, WAV, M4A, OGG…)."); return; }
+    ensureAudio().ac.resume().catch(() => {});
+    track.pause();
+    if (trackURL) URL.revokeObjectURL(trackURL);
+    trackURL = URL.createObjectURL(file);
+    $("trackName").textContent = file.name;
+    $("trackName").title = file.name;
+    track.src = trackURL;
+    $("mute").checked = false;                    // quem escolhe uma música quer ouvir
+    applyMute();
+    applyVolumes();
+    syncTrackUI();
+    track.onloadedmetadata = () => {
+      applyLoops();
+      syncTrackUI();
+      if (!video.src) return;
+      track.currentTime = 0;                      // recomeça os dois juntos
+      video.currentTime = 0;
+      playMaster().catch(() => {});
+    };
+    track.onerror = () => {
+      if (!trackURL) return;
+      alert("Não consegui abrir este áudio. Tente um MP3, M4A ou WAV.");
+      removeTrack();
+    };
+  }
+
+  function removeTrack() {
+    if (exporting) return;
+    const wasPlaying = !master().paused;
+    track.onerror = null;
+    track.pause();
+    track.removeAttribute("src");
+    track.load();
+    if (trackURL) URL.revokeObjectURL(trackURL);
+    trackURL = null;
+    applyLoops();
+    applyVolumes();
+    syncTrackUI();
+    if (wasPlaying && video.paused && video.src) video.play().catch(() => {});
+  }
+
+  function onFitChange() {
+    if (!hasTrack()) return;
+    const wasPlaying = !video.paused || !track.paused;
+    applyLoops();
+    if (wasPlaying) playMaster().catch(() => {});
+  }
+
+  $("pickAudio").onclick = () => { if (!exporting) $("audioFile").click(); };
+  $("audioFile").onchange = (e) => { loadTrack(e.target.files[0]); e.target.value = ""; };
+  $("trackRemove").onclick = removeTrack;
 
   function loadFile(file) {
     if (!file || !file.type.startsWith("video/")) { alert("Escolha um arquivo de vídeo."); return; }
@@ -365,7 +530,10 @@ for t, frame in video.frames():
       layoutDirty = true;
       document.body.classList.add("has-video");
       for (const id of ["play", "seek", "export", "snap"]) $(id).disabled = !MIME && id === "export";
-      video.play().then(() => audio && audio.ac.resume()).catch(() => {});
+      applyLoops();
+      syncTrackUI();
+      if (hasTrack()) track.currentTime = 0;
+      playMaster().catch(() => {});
     };
     video.onerror = () => alert("Não consegui abrir este vídeo. Tente um MP4 (H.264) ou WebM.");
   }
@@ -381,26 +549,34 @@ for t, frame in video.frames():
   addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); $("drop").classList.add("over"); });
   addEventListener("dragleave", () => { if (--dragDepth <= 0) dragOff(); });
   addEventListener("dragover", (e) => e.preventDefault());
-  addEventListener("drop", (e) => { e.preventDefault(); dragOff(); loadFile(e.dataTransfer.files[0]); });
+  addEventListener("drop", (e) => {        // vídeo vira a fonte; áudio vira a trilha
+    e.preventDefault();
+    dragOff();
+    const f = e.dataTransfer.files[0];
+    if (isAudio(f)) loadTrack(f); else loadFile(f);
+  });
 
   $("play").onclick = () => {
     ensureAudio().ac.resume().catch(() => {});      // primeiro clique liga o áudio (se o vídeo abriu sozinho)
-    if (!video.paused) return video.pause();
-    video.play().catch(() => {                     // sem permissão de som: toca mudo
+    const m = master();
+    if (!m.paused) return m.pause();
+    m.play().catch(() => {                         // sem permissão de som: toca mudo
+      if (m !== video) return;
       $("mute").checked = true;
       applyMute();
       video.muted = true;
       video.play().catch(() => {});
     });
   };
-  video.onplay = () => ($("play").textContent = "❚❚");
-  video.onpause = () => ($("play").textContent = "▶");
-  $("loop").onchange = (e) => { if (!recorder) video.loop = e.target.checked; };
+  $("loop").onchange = () => applyLoops();
   $("mute").onchange = () => {
     if (video.src) ensureAudio().ac.resume().catch(() => {});
     applyMute();
   };
-  $("seek").oninput = (e) => { if (video.duration) video.currentTime = (e.target.value / 1000) * video.duration; };
+  $("seek").oninput = (e) => {
+    const m = master();
+    if (m.duration) m.currentTime = (e.target.value / 1000) * m.duration;
+  };
   addEventListener("keydown", (e) => {
     if (e.code === "Space" && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName) && !$("play").disabled) {
       e.preventDefault();
@@ -408,17 +584,23 @@ for t, frame in video.frames():
     }
   });
 
-  const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  let playIcon = "";
   function updateTime() {
-    if (!video.duration) return;
-    if (document.activeElement !== $("seek")) $("seek").value = (video.currentTime / video.duration) * 1000;
-    $("time").textContent = `${fmt(video.currentTime)} / ${fmt(video.duration)}`;
-    if (recorder) $("recPct").textContent = Math.round((video.currentTime / video.duration) * 100) + "%";
+    const icon = master().paused ? "▶" : "❚❚";
+    if (icon !== playIcon) $("play").textContent = playIcon = icon;
+    const { t, d } = timeline();
+    if (!d) return;
+    if (document.activeElement !== $("seek")) $("seek").value = (t / d) * 1000;
+    $("time").textContent = `${fmt(t)} / ${fmt(d)}`;
+    if (recorder) $("recPct").textContent = Math.min(100, Math.round((t / d) * 100)) + "%";
   }
 
   /* ======================================================================
-     EXPORTAÇÃO: grava o canvas (no formato escolhido) + áudio original
+     EXPORTAÇÃO: grava o canvas (no formato escolhido) + áudio (original e/ou trilha)
+     Duração: a do vídeo; com trilha em "loop", a da trilha (o vídeo repete).
      ====================================================================== */
+  const seekTo = (el, t) => new Promise((r) => { el.addEventListener("seeked", r, { once: true }); el.currentTime = t; });
+  let endedEl = null;       // elemento cujo "ended" encerra a gravação
   let recorder = null, chunks = [];
   const MIME = ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4",
                 "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
@@ -426,13 +608,15 @@ for t, frame in video.frames():
   if (!MIME) $("exportHint").textContent = "Este navegador não suporta gravação de vídeo. Use Chrome ou Edge.";
 
   $("export").onclick = async () => {
-    if (!MIME || recorder) return;
+    if (!MIME || recorder || exporting) return;
+    exporting = true;
     const { ac, dest } = ensureAudio();
     await ac.resume();
+    const withTrack = hasTrack();
     video.pause();
-    video.loop = false;
-    video.currentTime = 0;
-    await new Promise((r) => video.addEventListener("seeked", r, { once: true }));
+    track.pause();
+    applyLoops();
+    await Promise.all(withTrack ? [seekTo(video, 0), seekTo(track, 0)] : [seekTo(video, 0)]);
     renderFrame(performance.now());
 
     const stream = out.captureStream(60);
@@ -444,36 +628,45 @@ for t, frame in video.frames():
     recorder.onstop = () => {
       const ok = recorder._ok;
       recorder = null;
+      exporting = false;
+      if (endedEl) endedEl.removeEventListener("ended", stopRecording);
+      endedEl = null;
       document.body.classList.remove("recording");
       $("export").hidden = false;
       $("cancel").hidden = true;
-      video.loop = $("loop").checked;
+      applyLoops();
       if (ok && chunks.length) {
         const ext = MIME.startsWith("video/mp4") ? "mp4" : "webm";
         download(new Blob(chunks, { type: MIME.split(";")[0] }), `${fileName}-${suffix}.${ext}`);
       }
     };
-    video.addEventListener("ended", stopRecording, { once: true });
+    endedEl = master();
+    endedEl.addEventListener("ended", stopRecording, { once: true });
     document.body.classList.add("recording");
     $("export").hidden = true;
     $("cancel").hidden = false;
-    // só começa a gravar quando o vídeo realmente estiver tocando
-    const playing = new Promise((r) => video.addEventListener("playing", r, { once: true }));
-    video.play();
-    await playing;
+    // só começa a gravar quando o vídeo (e a trilha) realmente estiverem tocando
+    const els = withTrack ? [video, track] : [video];
+    const playing = els.map((el) => new Promise((r) => el.addEventListener("playing", r, { once: true })));
+    els.forEach((el) => el.play().catch(() => {}));
+    await Promise.all(playing);
     if (recorder && recorder.state === "inactive") recorder.start(250);
   };
 
-  // se o vídeo travar carregando, a gravação pausa junto (sem frames congelados)
-  video.addEventListener("waiting", () => { if (recorder && recorder.state === "recording") recorder.pause(); });
-  video.addEventListener("playing", () => { if (recorder && recorder.state === "paused") recorder.resume(); });
+  // se o vídeo ou a trilha travarem carregando, a gravação pausa junto (sem frames congelados)
+  for (const el of [video, track]) {
+    el.addEventListener("waiting", () => { if (recorder && recorder.state === "recording") recorder.pause(); });
+    el.addEventListener("playing", () => { if (recorder && recorder.state === "paused") recorder.resume(); });
+  }
 
   function stopRecording() { if (recorder && recorder.state !== "inactive") { recorder._ok = true; recorder.stop(); } }
   function cancelRecording() {
-    video.removeEventListener("ended", stopRecording);
+    if (endedEl) endedEl.removeEventListener("ended", stopRecording);
     if (recorder && recorder.state !== "inactive") { recorder._ok = false; recorder.stop(); }
     else if (recorder) recorder.onstop();      // cancelado antes de começar a gravar
+    else exporting = false;
     video.pause();
+    track.pause();
   }
   $("cancel").onclick = cancelRecording;
 

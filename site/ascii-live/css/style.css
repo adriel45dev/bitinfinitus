@@ -61,6 +61,16 @@ button.wide { width: 100%; }
 .segmented button { background: transparent; padding: 7px 6px; }
 .segmented button small { color: var(--muted); font-size: 10.5px; }
 .segmented button[aria-checked=true] { background: var(--line); border-color: var(--line-2); }
+#g-audio { margin-top: 12px; }
+
+.track { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 6px 6px 10px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font-family: var(--mono); font-size: 12px; }
+.track::before { content: "♪"; color: var(--accent); }
+.track-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-dur { color: var(--muted); }
+.track button { background: transparent; padding: 2px 7px; color: var(--muted); }
+.track button:hover:not(:disabled) { color: var(--danger); border-color: transparent; }
+#trackOpts { margin-top: 10px; }
 
 /* ---------------- palco ---------------- */
 main { display: grid; grid-template-rows: 1fr auto; min-width: 0; min-height: 0; }
