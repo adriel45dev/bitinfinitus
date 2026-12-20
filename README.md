@@ -52,7 +52,7 @@ site/               o site publicado
 ├── assets/         identidade visual, ícones e imagens de compartilhamento
 └── ascii-live/     a ferramenta ASCII Live (HTML, CSS e JS)
 api/                funções serverless do site
-tools/              scripts de apoio (vídeo de exemplo, imagens Open Graph)
+tools/              scripts de apoio (vídeo de exemplo, trilha da prévia, imagens Open Graph)
 docs/               imagens deste README
 ascii_video.py      versão de linha de comando do ASCII Live
 ```
