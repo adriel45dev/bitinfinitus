@@ -76,7 +76,7 @@ for t, frame in video.frames():
   };
   // formato e código (os presets não mexem aqui)
   const FORMAT_DEFAULTS = {
-    layout: "ascii", socialCols: 135, socialSplit: 0.57,
+    layout: "social", socialCols: 135, socialSplit: 0.57,
     codeFile: "ascii.py", code: DEFAULT_CODE, codeSize: 28,
     typeStart: 0, typeEnd: 0.95, lineNumbers: true,
   };
