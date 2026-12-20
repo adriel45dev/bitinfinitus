@@ -142,6 +142,7 @@
   })();
 
   // prévia do ASCII Live: começa muda (regra de autoplay dos navegadores); o botão liga a trilha
+  // (trecho de "Convergence", de adriel.45, a mesma trilha de exemplo da ferramenta)
   (function () {
     const video = document.getElementById("previewVideo");
     const btn = document.getElementById("previewSound");
@@ -153,7 +154,7 @@
       btn.setAttribute("aria-pressed", String(on));
       btn.setAttribute("aria-label", on ? "Desativar o som da prévia" : "Ativar o som da prévia");
       btn.querySelector(".sound-icon").textContent = on ? "🔊" : "🔇";
-      btn.querySelector(".sound-label").textContent = on ? "som ligado" : "ouvir";
+      btn.querySelector(".sound-label").textContent = on ? "Convergence · adriel.45" : "ouvir";
     });
   })();
 </script>
