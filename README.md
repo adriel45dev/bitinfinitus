@@ -60,3 +60,7 @@ O servidor do Python não executa a função `/api/donate`; para testar doaçõe
 ## Publicar (Vercel)
 
 Importe o repositório em https://vercel.com/new e clique em *Deploy*. O [`vercel.json`](vercel.json) publica a pasta `site/` sem etapa de build, e a pasta `api/` vira a função serverless. Cada `git push` na `main` publica de novo.
+
+## Licença
+
+[MIT](LICENSE) © 2026 Adriel Alves. Você pode usar, copiar, modificar e redistribuir o código, inclusive para fins comerciais, desde que mantenha o aviso de copyright e a licença.
