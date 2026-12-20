@@ -118,17 +118,95 @@ for t, frame in video.frames():
   let geo = null;           // geometria atual: crop do vídeo, áreas da composição
   let fileName = "video";
 
-  // trilha sonora externa (opcional). Um único elemento <audio>: o WebAudio só
-  // aceita uma fonte por elemento, então trocar de trilha troca só o src.
-  const track = new Audio();
-  track.preload = "auto";
-  let trackURL = null;
+  // trilha sonora externa (opcional). Em vez de um elemento <audio>, o arquivo é
+  // decodificado inteiro e tocado por um AudioBufferSourceNode: assim a repetição
+  // (do início escolhido até o fim) é feita pelo próprio WebAudio, sem emenda.
+  // A classe imita o que usamos de um elemento de mídia (currentTime, play, pause,
+  // ended, eventos "playing"/"ended"/"seeked") para o resto do código tratar os dois igual.
+  class BufferTrack extends EventTarget {
+    constructor() {
+      super();
+      this.ac = null; this.out = null;          // AudioContext e nó de saída (ligados em ensureAudio)
+      this.buffer = null; this.node = null;
+      this.loop = false; this.loopStart = 0;
+      this.pos = 0; this.t0 = 0;                // posição no buffer quando começou a tocar, e o relógio do ac nesse instante
+      this.playing = false; this.ended = false; this.seeking = false;
+    }
+    get readyState() { return this.buffer ? 4 : 0; }
+    get duration() { return this.buffer ? this.buffer.duration : NaN; }
+    get paused() { return !this.playing; }
+    get currentTime() {
+      if (!this.playing) return this.pos;
+      const d = this.buffer.duration;
+      let p = this.pos + (this.ac.currentTime - this.t0);
+      if (this.loop && p >= d) p = this.loopStart + ((p - this.loopStart) % (d - this.loopStart));
+      return Math.min(p, d);
+    }
+    set currentTime(t) {
+      if (!this.buffer) return;
+      t = Math.max(0, Math.min(t, this.buffer.duration));
+      this.ended = false;
+      if (this.playing) { this.stopNode(); this.pos = t; this.startNode(); }
+      else this.pos = t;
+      this.dispatchEvent(new Event("seeked"));
+    }
+    setLoop(loop, start) {
+      if (this.playing) { this.pos = this.currentTime; this.t0 = this.ac.currentTime; }   // reancora o relógio
+      this.loop = loop;
+      this.loopStart = start;
+      if (this.node) { this.node.loop = loop; this.node.loopStart = start; }
+    }
+    play() {
+      if (!this.buffer || !this.ac) return Promise.reject(new Error("sem trilha"));
+      if (this.playing) return Promise.resolve();
+      if (this.ended || this.pos >= this.buffer.duration - 0.01) this.pos = this.loopStart;
+      this.ended = false;
+      this.startNode();
+      this.dispatchEvent(new Event("playing"));
+      return Promise.resolve();
+    }
+    pause() {
+      if (!this.playing) return;
+      this.pos = this.currentTime;
+      this.stopNode();
+    }
+    load(buffer) { this.pause(); this.buffer = buffer; this.pos = 0; this.ended = false; }
+    startNode() {
+      const n = this.ac.createBufferSource();
+      n.buffer = this.buffer;
+      n.loop = this.loop;
+      n.loopStart = this.loopStart;
+      n.loopEnd = this.buffer.duration;
+      n.connect(this.out);
+      n.onended = () => {
+        if (this.node !== n) return;            // parado de propósito (pause/seek)
+        this.node = null;
+        this.playing = false;
+        this.pos = this.buffer.duration;
+        this.ended = true;
+        this.dispatchEvent(new Event("ended"));
+      };
+      this.t0 = this.ac.currentTime;
+      n.start(0, this.pos);
+      this.node = n;
+      this.playing = true;
+    }
+    stopNode() {
+      const n = this.node;
+      this.node = null;
+      this.playing = false;
+      if (n) { try { n.stop(); } catch { /* já parado */ } n.disconnect(); }
+    }
+  }
+
+  const track = new BufferTrack();
+  let trackName = null;     // nome do arquivo da trilha escolhida (null = sem trilha)
   let trackStart = 0;       // segundo da trilha em que a composição começa (vale só para a trilha atual)
   let exporting = false;    // true do clique em "Gravar" até o arquivo ser salvo
 
   const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   const fmtTenth = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
-  const hasTrack = () => !!trackURL && track.readyState >= 1 && isFinite(track.duration) && track.duration > 0;
+  const hasTrack = () => !!trackName && !!track.buffer && track.duration > 0;
   const fitLoop = () => hasTrack() && S.audioFit === "loop";
   // início efetivo da trilha e o trecho que é usado dali até o fim
   const trackOffset = () => (hasTrack() ? Math.max(0, Math.min(trackStart, track.duration - 0.5)) : 0);
@@ -259,14 +337,14 @@ for t, frame in video.frames():
   }
 
   function syncTrackUI() {
-    const on = !!trackURL;
+    const on = !!trackName;
     $("trackInfo").hidden = !on;
     $("trackOpts").hidden = !on;
     $("audioHint").hidden = on;
     $("pickAudio").textContent = on ? "♪ Trocar áudio…" : "♪ Adicionar áudio…";
     document.querySelectorAll("[data-fit]").forEach((b) => b.setAttribute("aria-checked", b.dataset.fit === S.audioFit));
     if (!on) return;
-    $("trackDur").textContent = hasTrack() ? fmt(track.duration) : "";
+    $("trackDur").textContent = hasTrack() ? fmt(track.duration) : "lendo…";
     $("trackStart-v").textContent = fmtTenth(trackOffset());
     if (document.activeElement !== $("trackStart")) $("trackStart").value = trackStart;
     const vd = isFinite(video.duration) ? video.duration : 0;
@@ -385,7 +463,9 @@ for t, frame in video.frames():
     const videoVol = ac.createGain();
     ac.createMediaElementSource(video).connect(videoVol).connect(mix);
     const trackVol = ac.createGain(), fade = ac.createGain();
-    ac.createMediaElementSource(track).connect(trackVol).connect(fade).connect(mix);
+    trackVol.connect(fade).connect(mix);
+    track.ac = ac;
+    track.out = trackVol;
     video.muted = false;                          // o "mudo" agora é o ganho
     audio = { ac, gain, dest, videoVol, trackVol, fade };
     applyMute();
@@ -399,24 +479,17 @@ for t, frame in video.frames():
   // com trilha, o som original do vídeo segue o slider (padrão: 0%); sem trilha, toca normal
   function applyVolumes() {
     if (!audio) return;
-    audio.videoVol.gain.value = trackURL ? S.origVolume : 1;
+    audio.videoVol.gain.value = trackName ? S.origVolume : 1;
     audio.trackVol.gain.value = S.trackVolume;
   }
 
-  // loop: o vídeo usa o loop nativo (no modo "loop" ele sempre repete). A trilha nunca usa o
-  // loop nativo, porque ele voltaria ao segundo 0 e não ao início escolhido: quem a faz
-  // repetir é syncMedia (modo cortar) ou o "ended" abaixo (modo loop).
+  // loop: o "mestre" segue o checkbox "loop" (desligado durante a gravação); o outro sempre
+  // repete. A trilha repete do início escolhido até o fim, sem emenda (loop do AudioBuffer).
   function applyLoops() {
     const want = !exporting && $("loop").checked;
     video.loop = fitLoop() ? true : want;
-    track.loop = false;
+    track.setLoop(fitLoop() ? want : true, trackOffset());
   }
-  track.addEventListener("ended", () => {
-    if (fitLoop() && !exporting && $("loop").checked) {
-      track.currentTime = trackOffset();
-      track.play().catch(() => {});
-    }
-  });
 
   // coloca o elemento "escravo" no tempo certo; cycle = tamanho da volta dele
   function follow(s, pos, want, cycle, masterPlaying) {
@@ -466,49 +539,52 @@ for t, frame in video.frames():
   const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba)$/i;
   const isAudio = (f) => f && (f.type.startsWith("audio/") || AUDIO_EXT.test(f.name));
 
-  function loadTrack(file) {
+  let trackLoadId = 0;      // impede que uma decodificação antiga sobrescreva uma trilha mais nova
+  async function loadTrack(file) {
     if (exporting || !file) return;
     if (!isAudio(file)) { alert("Escolha um arquivo de áudio (MP3, WAV, M4A, OGG…)."); return; }
-    ensureAudio().ac.resume().catch(() => {});
-    track.pause();
-    if (trackURL) URL.revokeObjectURL(trackURL);
-    trackURL = URL.createObjectURL(file);
+    const { ac } = ensureAudio();
+    ac.resume().catch(() => {});
+    const id = ++trackLoadId;
+    track.load(null);
+    trackName = file.name;
+    trackStart = 0;
     $("trackName").textContent = file.name;
     $("trackName").title = file.name;
-    track.src = trackURL;
-    trackStart = 0;
+    $("trackDur").textContent = "lendo…";
     $("mute").checked = false;                    // quem escolhe uma música quer ouvir
     applyMute();
     applyVolumes();
     syncTrackUI();
-    track.onloadedmetadata = () => {
-      const max = Math.max(0, Math.floor((track.duration - 1) * 10) / 10);
-      $("trackStart").max = max;
-      $("trackStart").value = 0;
-      $("trackStart").disabled = max <= 0;
-      applyLoops();
-      syncTrackUI();
-      if (!video.src) return;
-      track.currentTime = 0;                      // recomeça os dois juntos
-      video.currentTime = 0;
-      playMaster().catch(() => {});
-    };
-    track.onerror = () => {
-      if (!trackURL) return;
+    let buffer;
+    try {
+      buffer = await ac.decodeAudioData(await file.arrayBuffer());
+    } catch {
+      if (id !== trackLoadId) return;
       alert("Não consegui abrir este áudio. Tente um MP3, M4A ou WAV.");
       removeTrack();
-    };
+      return;
+    }
+    if (id !== trackLoadId || exporting) return;
+    track.load(buffer);
+    const max = Math.max(0, Math.floor((buffer.duration - 1) * 10) / 10);
+    $("trackStart").max = max;
+    $("trackStart").value = 0;
+    $("trackStart").disabled = max <= 0;
+    applyLoops();
+    syncTrackUI();
+    if (!video.src) return;
+    track.currentTime = 0;                        // recomeça os dois juntos
+    video.currentTime = 0;
+    playMaster().catch(() => {});
   }
 
   function removeTrack() {
     if (exporting) return;
     const wasPlaying = !master().paused;
-    track.onerror = null;
-    track.pause();
-    track.removeAttribute("src");
-    track.load();
-    if (trackURL) URL.revokeObjectURL(trackURL);
-    trackURL = null;
+    trackLoadId++;
+    track.load(null);
+    trackName = null;
     applyLoops();
     applyVolumes();
     syncTrackUI();
@@ -527,6 +603,7 @@ for t, frame in video.frames():
     if (exporting || !hasTrack()) { e.target.value = trackStart; return; }
     trackStart = parseFloat(e.target.value);
     $("trackStart-v").textContent = fmtTenth(trackStart);
+    applyLoops();                                 // o loop da trilha volta para o novo início
     track.currentTime = trackOffset();
     if (!fitLoop()) video.currentTime = 0;
     syncTrackUI();
