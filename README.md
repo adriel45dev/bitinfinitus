@@ -26,7 +26,7 @@ Transforma qualquer vídeo em arte ASCII colorida, ao vivo. Você envia o vídeo
 
 <p align="center">
   <a href="https://bitinfinitus.vercel.app/ascii-live/">
-    <img src="docs/ascii-live.png" alt="ASCII Live no formato Vídeo + código: fogos de artifício em arte ASCII em cima e o código do algoritmo sendo digitado embaixo" width="900">
+    <img src="docs/ascii-live.png" alt="ASCII Live no formato Vídeo + código, com uma trilha sonora em loop: fogos de artifício em arte ASCII em cima, o código do algoritmo sendo digitado embaixo e os controles de trilha sonora na barra lateral" width="900">
   </a>
 </p>
 
