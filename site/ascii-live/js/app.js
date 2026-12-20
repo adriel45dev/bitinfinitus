@@ -790,8 +790,13 @@ for t, frame in video.frames():
       $("cancel").hidden = true;
       applyLoops();
       if (ok && chunks.length) {
-        const ext = MIME.startsWith("video/mp4") ? "mp4" : "webm";
-        download(new Blob(chunks, { type: MIME.split(";")[0] }), `${fileName}-${suffix}.${ext}`);
+        const isMp4 = MIME.startsWith("video/mp4");
+        const blob = new Blob(chunks, { type: MIME.split(";")[0] });
+        const name = `${fileName}-${suffix}.${isMp4 ? "mp4" : "webm"}`;
+        // o MP4 do MediaRecorder sai fragmentado: Instagram e outros apps recusam.
+        // Reorganiza num MP4 comum (sem recodificar) antes de baixar.
+        if (isMp4 && window.fixMp4) window.fixMp4(blob).then((b) => download(b, name));
+        else download(blob, name);
       }
     };
     endedEl = master();
