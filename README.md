@@ -38,6 +38,12 @@ api/
 
 `/sitemap.xml` e `/robots.txt` são gerados pela função [`api/seo.js`](api/seo.js) com o domínio da própria requisição, então funcionam em qualquer endereço (`*.vercel.app` ou domínio próprio). Para fixar o domínio canônico, defina `SITE_URL` na Vercel. **Ao criar uma nova ferramenta, acrescente a página na lista `PAGES` desse arquivo.**
 
+### Imagens de compartilhamento (Open Graph)
+
+Cada página tem uma imagem 1200×630 em `site/assets/og/` (`bitinfinitus.png` para a home, `ascii-live.png` para o ASCII Live). As redes sociais exigem endereços absolutos, então o HTML usa o marcador `{{SITE_URL}}`, trocado pelo domínio real no build da Vercel por [`tools/inject-site-url.mjs`](tools/inject-site-url.mjs) (usa `SITE_URL` ou, na falta dele, o domínio de produção da Vercel).
+
+Para alterar as imagens, edite os modelos em [`tools/og/`](tools/og/) e rode `node tools/og/render.mjs` (precisa de Chrome ou Edge).
+
 ## Doações (“Um café para o programador”)
 
 O card de doação (R$ 2, 5, 10 ou outro valor, de R$ 1 a R$ 1.000) chama `POST /api/donate`. Essa função roda **no servidor da Vercel**, obtém um token OAuth2 da [LivePix](https://docs.livepix.gg/api) (`client_credentials`, escopo `payments:write`), cria o pagamento e devolve o link do checkout Pix. Depois de pagar, a LivePix leva o visitante para `/obrigado.html`.

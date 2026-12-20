@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- Modelo da imagem Open Graph da home (1200x630). Gere com: node tools/og/render.mjs -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: #0b0d10; color: #e6e9ee;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .bits { position: absolute; inset: -10px; font: 18px/1.3 "IBM Plex Mono", monospace; color: #163322; white-space: pre;
+    -webkit-mask-image: radial-gradient(ellipse 60% 75% at 78% 50%, #000 15%, transparent 72%); }
+  .art { position: absolute; right: -40px; top: 40px; width: 640px; opacity: .95;
+    -webkit-mask-image: radial-gradient(ellipse 55% 60% at 50% 45%, #000 40%, transparent 75%); }
+  .content { position: absolute; left: 80px; top: 72px; right: 520px; }
+  .logo { display: flex; align-items: center; gap: 16px; font: 600 38px/1 "IBM Plex Mono", monospace; }
+  .logo svg { width: 54px; height: 54px; }
+  .logo b { color: #4ade80; font-weight: 600; }
+  h1 { margin-top: 64px; font-size: 64px; line-height: 1.06; letter-spacing: -1.5px; font-weight: 700; }
+  .kicker { position: absolute; left: 80px; bottom: 70px; font: 500 24px/1 "IBM Plex Mono", monospace; color: #4ade80; }
+  .kicker span { color: #7d8794; }
+  .edge { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #4ade80, #1d3b2a); }
+</style>
+</head>
+<body>
+  <div class="bits" id="bits"></div>
+  <img class="art" src="fireworks-ascii.png" alt="">
+  <div class="content">
+    <div class="logo">
+      <svg viewBox="0 0 64 64"><path d="M32 32c-4.5-5.5-8-8.5-12.5-8.5a8.5 8.5 0 0 0 0 17C24 40.5 27.5 37.5 32 32s8-8.5 12.5-8.5a8.5 8.5 0 0 1 0 17C40 40.5 36.5 37.5 32 32z" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/></svg>
+      <span>bit<b>infinitus</b></span>
+    </div>
+    <h1>Ferramentas abertas que rodam no seu navegador.</h1>
+  </div>
+  <p class="kicker">&gt;_ open source <span>·</span> grátis <span>·</span> sem cadastro</p>
+  <div class="edge"></div>
+  <script>
+    // padrão de bits fixo (semente própria) para a imagem sair sempre igual
+    let s = 42; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    document.getElementById("bits").textContent = Array.from({ length: 26 }, () =>
+      Array.from({ length: 64 }, () => (rnd() < 0.5 ? "0" : "1")).join(" ")).join("\n");
+  </script>
+</body>
+</html>

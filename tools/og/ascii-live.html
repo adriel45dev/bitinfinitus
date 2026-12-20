@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- Modelo da imagem Open Graph do ASCII Live (1200x630). Gere com: node tools/og/render.mjs -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: #0b0d10; color: #e6e9ee;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .glow { position: absolute; right: 60px; top: 50%; width: 560px; height: 560px; transform: translateY(-50%);
+    background: radial-gradient(circle, rgba(74,222,128,.13), transparent 65%); }
+  .content { position: absolute; left: 80px; top: 70px; width: 660px; }
+  .brand { display: flex; align-items: center; gap: 12px; font: 500 26px/1 "IBM Plex Mono", monospace; color: #9aa3ae; }
+  .brand svg { width: 38px; height: 38px; }
+  .brand b { color: #4ade80; font-weight: 500; }
+  h1 { margin-top: 60px; font: 600 78px/1 "IBM Plex Mono", monospace; letter-spacing: -2px; }
+  h1 span { color: #4ade80; }
+  .sub { margin-top: 30px; font-size: 34px; max-width: 560px; line-height: 1.25; color: #c3c9d1; }
+  .chips { position: absolute; left: 80px; bottom: 70px; display: flex; gap: 12px; }
+  .chips span { font: 500 21px/1 "IBM Plex Mono", monospace; color: #b8c0ca; border: 2px solid #2b323c; border-radius: 99px; padding: 11px 18px; }
+  .phone { position: absolute; right: 120px; top: 36px; width: 315px; height: 560px; border-radius: 30px; overflow: hidden;
+    border: 2px solid #2b323c; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 8px #12151a; }
+  .phone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .edge { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #4ade80, #1d3b2a); }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="content">
+    <div class="brand">
+      <svg viewBox="0 0 64 64"><path d="M32 32c-4.5-5.5-8-8.5-12.5-8.5a8.5 8.5 0 0 0 0 17C24 40.5 27.5 37.5 32 32s8-8.5 12.5-8.5a8.5 8.5 0 0 1 0 17C40 40.5 36.5 37.5 32 32z" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/></svg>
+      <span>bit<b>infinitus</b></span>
+    </div>
+    <h1><span>&gt;_</span> ASCII Live</h1>
+    <p class="sub">Transforme vídeos em arte ASCII, direto no navegador.</p>
+  </div>
+  <div class="chips"><span>MP4</span><span>9:16 + código</span><span>open source</span></div>
+  <div class="phone"><img src="ascii-live-social.png" alt=""></div>
+  <div class="edge"></div>
+</body>
+</html>
