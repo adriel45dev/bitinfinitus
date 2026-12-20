@@ -24,6 +24,12 @@ A ideia é simples: ferramentas úteis e bonitas, que qualquer pessoa abre e usa
 
 Transforma qualquer vídeo em arte ASCII colorida, ao vivo. Você envia o vídeo, ajusta o visual em tempo real e exporta o resultado em MP4, com o áudio original.
 
+<p align="center">
+  <a href="https://bitinfinitus.vercel.app/ascii-live/">
+    <img src="docs/ascii-live.png" alt="ASCII Live no formato Vídeo + código: fogos de artifício em arte ASCII em cima e o código do algoritmo sendo digitado embaixo" width="900">
+  </a>
+</p>
+
 - Renderização em **WebGL**, rápida o bastante para ajustar tudo enquanto o vídeo toca.
 - Controle de colunas, conjunto de caracteres, cores, gama, contraste, brilho (*bloom*) e linhas de varredura.
 - Presets prontos e botão para voltar ao padrão.
@@ -46,6 +52,7 @@ site/               o site publicado
 └── ascii-live/     a ferramenta ASCII Live (HTML, CSS e JS)
 api/                funções serverless do site
 tools/              scripts de apoio (vídeo de exemplo, imagens Open Graph)
+docs/               imagens deste README
 ascii_video.py      versão de linha de comando do ASCII Live
 ```
 
