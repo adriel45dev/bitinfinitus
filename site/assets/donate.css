@@ -1,0 +1,39 @@
+/* Card "Um café para o programador" — usado na home e nas ferramentas */
+.donate {
+  --d-bg: #12151a; --d-line: #1f242c; --d-line-2: #2b323c; --d-text: #d8dde4;
+  --d-muted: #7d8794; --d-accent: #4ade80; --d-coffee: #e0a96d;
+  background: var(--d-bg); border: 1px solid var(--d-line); border-radius: 14px; padding: 20px;
+  color: var(--d-text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.donate-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+.donate-cup { font-size: 28px; line-height: 1; filter: saturate(.9); }
+.donate h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.donate p { margin: 0; color: var(--d-muted); font-size: 13px; }
+.donate-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.donate-amounts button, .donate-go {
+  font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--d-line-2);
+  background: transparent; color: var(--d-text); padding: 9px 4px;
+}
+.donate-amounts button:hover { border-color: #3a434f; }
+.donate-amounts button[aria-checked=true] { border-color: var(--d-coffee); color: var(--d-coffee); background: rgba(224,169,109,.08); }
+.donate-other { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; border: 1px solid var(--d-line-2);
+  border-radius: 8px; padding: 0 10px; color: var(--d-muted); }
+.donate-other[hidden] { display: none; }
+.donate-other input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--d-text); font: inherit;
+  padding: 9px 0; outline: none; }
+.donate-other:focus-within { border-color: var(--d-coffee); }
+.donate-go { width: 100%; background: var(--d-coffee); border-color: var(--d-coffee); color: #2a1706; font-weight: 600; padding: 11px; }
+.donate-go:hover:not(:disabled) { filter: brightness(1.06); }
+.donate-go:disabled { opacity: .6; cursor: default; }
+.donate button:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+.donate-msg { min-height: 0; margin-top: 8px !important; }
+.donate-msg.error { color: #f87171 !important; }
+.donate-note { margin-top: 10px !important; font-size: 11.5px !important; text-align: center; }
+
+/* versão compacta (barra lateral das ferramentas) */
+.donate.compact { padding: 14px; border-radius: 10px; font-size: 13px; }
+.donate.compact .donate-head { margin-bottom: 12px; gap: 10px; }
+.donate.compact .donate-cup { font-size: 22px; }
+.donate.compact h3 { font-size: 14px; }
+.donate.compact p { font-size: 12px; }
+.donate.compact .donate-amounts button { padding: 7px 2px; font-size: 12.5px; }

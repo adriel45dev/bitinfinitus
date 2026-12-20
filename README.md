@@ -1,21 +1,53 @@
-# ASCII Live
+# bitinfinitus
 
-Transforma vídeos em arte ASCII colorida.
+Um repositório de ferramentas **open source** que rodam direto no navegador: gratuitas, sem cadastro e sem enviar seus arquivos para servidor nenhum.
 
-| Parte | O que é |
+## Ferramentas
+
+| Ferramenta | O que faz |
 |---|---|
-| [`site/`](site/) | Site estático: envie um vídeo, ajuste ao vivo e exporte em MP4. Tudo roda no navegador (WebGL), nenhum arquivo é enviado para servidor. |
-| [`ascii_video.py`](ascii_video.py) | Versão de linha de comando (Python + ffmpeg) para vídeos longos ou máxima qualidade. |
-| [`tools/make_sample.py`](tools/make_sample.py) | Gera o vídeo de exemplo do site (`site/media/exemplo.mp4`): fogos de artifício sobre uma cidade, 100% procedural, sem imagens de terceiros. |
+| [**ASCII Live**](site/ascii-live/) | Transforma vídeos em arte ASCII colorida, com ajuste ao vivo e exportação em MP4. Tem dois formatos: **Só ASCII** (proporção original) e **Vídeo + código 9:16** (1080×1920 para Reels/TikTok/Shorts, com o código sendo digitado embaixo). |
 
-## Formatos de exportação (site)
+Ferramentas de apoio:
 
-- **Só ASCII**: mantém a proporção do vídeo original.
-- **Vídeo + código (9:16)**: saída vertical 1080×1920 para Reels/TikTok/Shorts. O vídeo ASCII fica em cima e uma janela de editor embaixo, com o código sendo digitado em sincronia com o vídeo. O código, o nome do arquivo, o tamanho da fonte e o ritmo da digitação são editáveis.
+| Arquivo | O que é |
+|---|---|
+| [`ascii_video.py`](ascii_video.py) | Versão de linha de comando do ASCII Live (Python + ffmpeg), para vídeos longos ou máxima qualidade. |
+| [`tools/make_sample.py`](tools/make_sample.py) | Gera o vídeo de exemplo do ASCII Live: fogos de artifício sobre uma cidade, 100% procedural, sem imagens de terceiros. |
+
+## Estrutura
+
+```
+site/                       publicado como raiz do site
+├── index.html              home do bitinfinitus (lista de ferramentas + apoio)
+├── obrigado.html           página de retorno depois da doação
+├── assets/                 identidade visual, card de doação e prévias
+│   ├── site.css  donate.css  donate.js  favicon.svg
+│   └── ascii-live-preview.mp4 / .jpg
+└── ascii-live/             a ferramenta ASCII Live
+    ├── index.html
+    ├── css/style.css
+    ├── js/ascii.js  editor.js  app.js
+    └── media/exemplo.mp4
+api/
+└── donate.js               função serverless: cria o Pix na LivePix
+```
+
+## Doações (“Um café para o programador”)
+
+O card de doação (R$ 2, 5, 10 ou outro valor, de R$ 1 a R$ 1.000) chama `POST /api/donate`. Essa função roda **no servidor da Vercel**, obtém um token OAuth2 da [LivePix](https://docs.livepix.gg/api) (`client_credentials`, escopo `payments:write`), cria o pagamento e devolve o link do checkout Pix. Depois de pagar, a LivePix leva o visitante para `/obrigado.html`.
+
+**As credenciais nunca ficam no código.** Configure em *Vercel → Project → Settings → Environment Variables*:
+
+| Variável | Valor |
+|---|---|
+| `LIVEPIX_CLIENT_ID` | ID do cliente do seu app LivePix |
+| `LIVEPIX_CLIENT_SECRET` | segredo do cliente |
+| `SITE_URL` *(opcional)* | endereço público, ex.: `https://bitinfinitus.vercel.app` (por padrão usa o domínio da requisição) |
+
+Depois de salvar as variáveis, faça um novo deploy (*Deployments → Redeploy*).
 
 ## Rodar localmente
-
-Basta abrir `site/index.html` no Chrome ou Edge (duplo clique). Para testar como ficará online:
 
 ```
 cd site
@@ -23,26 +55,8 @@ python -m http.server 8000
 # abra http://localhost:8000
 ```
 
-## Publicar
+O servidor do Python não executa a função `/api/donate`; para testar doações localmente use `vercel dev` (com as variáveis em um `.env.local`, que o `.gitignore` já ignora).
 
-O site é 100% estático (HTML, CSS e JS, sem build). Qualquer hospedagem estática serve; publique **o conteúdo da pasta `site/`**:
+## Publicar (Vercel)
 
-- **Vercel** (configurado): importe o repositório em https://vercel.com/new e clique em *Deploy*. O [`vercel.json`](vercel.json) já diz para publicar a pasta `site/` sem build. Cada `git push` na `main` publica de novo.
-- **Netlify Drop**: arraste a pasta `site/` em https://app.netlify.com/drop.
-- **Cloudflare Pages / Vercel**: novo projeto, diretório de saída `site`, sem comando de build.
-- **GitHub Pages**: suba o repositório e, em *Settings → Pages*, publique a pasta `site/` (ou copie o conteúdo para `docs/`).
-
-A gravação usa `MediaRecorder` e `canvas.captureStream`, que precisam de HTTPS quando o site está online (todas as hospedagens acima já usam HTTPS).
-
-## Estrutura do site
-
-```
-site/
-├── index.html      interface
-├── favicon.svg
-├── css/style.css   visual (responsivo, funciona no celular)
-└── js/
-    ├── ascii.js    motor vídeo → ASCII (shader WebGL, bloom, scanlines)
-    ├── editor.js   janela de código: destaque de sintaxe, digitação, rolagem
-    └── app.js      estado, controles, formatos e exportação
-```
+Importe o repositório em https://vercel.com/new e clique em *Deploy*. O [`vercel.json`](vercel.json) publica a pasta `site/` sem etapa de build, e a pasta `api/` vira a função serverless. Cada `git push` na `main` publica de novo.

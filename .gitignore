@@ -6,7 +6,8 @@ saida/
 *.webm
 *.mov
 # exceção: vídeo de exemplo do site (gerado por tools/make_sample.py, sem direitos de terceiros)
-!site/media/exemplo.mp4
+!site/ascii-live/media/exemplo.mp4
+!site/assets/ascii-live-preview.mp4
 
 # versão antiga em arquivo único, substituída por site/
 ascii_live.html
@@ -17,3 +18,8 @@ __pycache__/
 Thumbs.db
 .vscode/
 .claude/
+
+# segredos locais: as credenciais ficam só nas variáveis de ambiente da Vercel
+.env
+.env.*
+.vercel/

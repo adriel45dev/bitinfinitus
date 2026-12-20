@@ -102,3 +102,9 @@ body.recording #rec { display: block; }
   .transport { gap: 8px; padding: 8px 10px; }
   #time { min-width: 0; }
 }
+
+/* ---------------- bitinfinitus ---------------- */
+.home-link { display: inline-block; font: 12px/1 var(--mono); color: var(--muted); text-decoration: none; margin-bottom: 12px; }
+.home-link b { color: var(--accent); font-weight: 500; }
+.home-link:hover { color: var(--text); }
+.side-donate { margin-top: 18px; }
